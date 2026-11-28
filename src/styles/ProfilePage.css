@@ -61,3 +61,22 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+.profile-name-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+}
+
+.profile-name-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.profile-error {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--color-danger);
+}

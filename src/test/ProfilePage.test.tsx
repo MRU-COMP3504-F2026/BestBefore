@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import ProfilePage from '../pages/ProfilePage'
-import { signOut } from '../lib/authClient'
+import { signOut, updateName } from '../lib/authClient'
 
 const devAuth = vi.hoisted(() => ({ AUTH_DISABLED: false }))
 
@@ -18,6 +18,7 @@ vi.mock('../lib/authClient', () => ({
     isPending: false,
   }),
   signOut: vi.fn(async () => ({ ok: true })),
+  updateName: vi.fn(async () => ({ ok: true })),
 }))
 
 function renderProfile() {
@@ -36,6 +37,57 @@ function renderProfile() {
 describe('ProfilePage', () => {
   afterEach(() => {
     devAuth.AUTH_DISABLED = false
+    vi.mocked(updateName).mockClear()
+  })
+
+  describe('changing the name', () => {
+    async function openNameForm() {
+      renderProfile()
+      await userEvent.click(screen.getByRole('button', { name: 'Change Name' }))
+      return screen.getByLabelText('Name')
+    }
+
+    it('starts from the current name and saves the trimmed new one', async () => {
+      const field = await openNameForm()
+      expect(field).toHaveValue('Your Name')
+
+      await userEvent.clear(field)
+      await userEvent.type(field, '  Brian Nguyen  {Enter}')
+
+      expect(updateName).toHaveBeenCalledWith('Brian Nguyen')
+      expect(await screen.findByRole('button', { name: 'Change Name' })).toBeEnabled()
+      expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+    })
+
+    it('rejects a blank name without saving', async () => {
+      const field = await openNameForm()
+
+      await userEvent.clear(field)
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(await screen.findByText('Name is required')).toBeInTheDocument()
+      expect(updateName).not.toHaveBeenCalled()
+    })
+
+    it('keeps the form open and shows the error when saving fails', async () => {
+      vi.mocked(updateName).mockResolvedValueOnce({ ok: false, error: 'Too many attempts. Please try again later.' })
+      const field = await openNameForm()
+
+      await userEvent.type(field, '!{Enter}')
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts')
+      expect(screen.getByLabelText('Name')).toBeInTheDocument()
+    })
+
+    it('closes on Cancel without saving', async () => {
+      await openNameForm()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+      expect(screen.getByText('Your Name')).toBeInTheDocument()
+      expect(updateName).not.toHaveBeenCalled()
+    })
   })
 
   it('renders the user details and log out, with no household placeholder', () => {
@@ -80,5 +132,6 @@ describe('ProfilePage', () => {
 
     expect(screen.getByRole('button', { name: 'Log out' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Change Password' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Change Name' })).toBeDisabled()
   })
 })
