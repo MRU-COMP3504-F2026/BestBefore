@@ -62,7 +62,7 @@ The dashboard includes:
 * **My Items:** Displays your grocery items, including their names, best-before dates, and colour-coded expiration statuses.  
 * **Scan Barcode:** Quickly access the scanning feature to add groceries.  
 * **Bottom Navigation:** Switch between Home, Scan, and My Items to navigate the application.  
-* **Profile:** See your account, open your items, change your password, report a bug, or log out.  
+* **Profile:** See your account, change your name, open your items, change your password, report a bug, or log out.  
 * **Expiration Status:** View colour-coded indicators to identify items that are active, expiring soon, or expired.
 
 **Expiration Status Colour Coding:** 
