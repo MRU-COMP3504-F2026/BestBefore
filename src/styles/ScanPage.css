@@ -624,3 +624,10 @@
     transition: none;
   }
 }
+
+/* Typing a barcode in, when the camera can't read it. */
+.scan-typed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
