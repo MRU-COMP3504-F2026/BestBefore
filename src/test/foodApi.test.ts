@@ -11,7 +11,6 @@ const FIELDS = {
   barcode: '012345678905',
   name: 'Whole Milk',
   brand: null,
-  description: null,
   quantity: '400.0 g',
   category: 'Dairies, Milks',
   imageUrl: null,

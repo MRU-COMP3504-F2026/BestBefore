@@ -13,7 +13,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
-import type { FinalRecord } from '../../../testscripts/normalizer.js'
+import type { FinalRecord } from '../food/productLookup.js'
 import type { ShelfLife } from '../food/expirySuggestion.js'
 import type { PhotoProduct } from '../food/photoItems.js'
 

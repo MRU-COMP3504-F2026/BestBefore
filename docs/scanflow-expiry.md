@@ -9,7 +9,7 @@ risks that remain. The tests in `server/src/test/normalizedExpiry.test.ts` run t
 2. The route reads the global `items` table, keyed by the barcode padded to GTIN-14. A saved product
    is returned as it is, with no product database call and no use of the per-user lookup limit.
    Otherwise, or when the table can't answer, it calls `lookupProduct` in
-   `testscripts/normalizer.ts` (rate limited per user) and saves the FINAL record whole as JSONB.
+   `server/src/food/productLookup.ts` (rate limited per user) and saves the FINAL record whole as JSONB.
    Either way the response is that record, unchanged, as `product`: `source` for one hit, `sources`
    for a merge. It adds `category`, our own label for the record.
 3. `AddItemPage` receives the record through route state and prefills name, brand and barcode.

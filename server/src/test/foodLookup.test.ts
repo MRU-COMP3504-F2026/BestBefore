@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { lookupProduct } from '../../../testscripts/normalizer.js'
+import { lookupProduct } from '../food/productLookup.js'
 import { app } from '../app.js'
 import { findItem } from '../food/items.js'
 import { LOOKUP_PER_MINUTE, resetLookupLimits } from '../food/rateLimit.js'
@@ -34,7 +34,7 @@ const OPEN_FACTS_HIT = {
 const OPEN_FACTS_MISS = { result: { id: 'product_not_found' } }
 const UPC_HIT = {
   total: 1,
-  items: [{ ean: '0012345678905', title: 'Reseller Milk Title', brand: 'Other', description: 'Fresh milk', images: [] }],
+  items: [{ ean: '0012345678905', title: 'Reseller Milk Title', brand: 'Other', images: [] }],
 }
 const UPC_MISS = { total: 0, items: [] }
 
@@ -98,7 +98,6 @@ describe('GET /api/food/barcode/:barcode', () => {
         barcode: '012345678905',
         name: 'Whole Milk',
         brand: 'Dairyland',
-        description: null,
         quantity: '400.0 g',
         category: 'Dairies, Milks',
         categoryTags: null,
@@ -108,8 +107,26 @@ describe('GET /api/food/barcode/:barcode', () => {
     })
   })
 
-  it('returns several hits as the exact merged record, with `sources` and the scanned barcode', async () => {
+  it('asks only Open Facts when its record has every needed field', async () => {
     answer({ openFacts: OPEN_FACTS_HIT, upcItemDb: UPC_HIT })
+
+    await lookup()
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0][0]).toContain('openfoodfacts')
+  })
+
+  it('fills only what Open Facts left empty, as a merged record with `sources` and the scanned barcode', async () => {
+    const incomplete: Record<string, unknown> = { ...OPEN_FACTS_HIT.product }
+    delete incomplete.image_front_url
+    delete incomplete.brands
+    answer({
+      openFacts: { ...OPEN_FACTS_HIT, product: incomplete },
+      upcItemDb: {
+        total: 1,
+        items: [{ ...UPC_HIT.items[0], title: 'Whole Milk 4 L', brand: 'Dairyland', category: 'Food > Milk', images: ['https://images.test/upc.jpg'] }],
+      },
+    })
 
     const response = await lookup()
 
@@ -117,15 +134,61 @@ describe('GET /api/food/barcode/:barcode', () => {
     expect(response.body.product).toEqual({
       barcode: '012345678905',
       sources: ['Open Facts', 'UPCitemdb'],
+      // Open Facts' own values stay, even where the listing has one too.
       name: 'Whole Milk',
       brand: 'Dairyland',
-      description: 'Fresh milk',
       quantity: '400.0 g',
       category: 'Dairies, Milks',
       categoryTags: null,
-      imageUrl: 'https://images.test/milk.jpg',
+      imageUrl: 'https://images.test/upc.jpg',
       ingredients: 'Milk',
     })
+  })
+
+  it('asks the resellers together, and only after Open Facts answered', async () => {
+    const order: string[] = []
+    let finishOpenFacts!: () => void
+    fetchMock.mockImplementation(async (url: string) => {
+      order.push(url.includes('openfoodfacts') ? 'off' : 'reseller')
+      if (url.includes('openfoodfacts')) {
+        await new Promise<void>((resolve) => (finishOpenFacts = resolve))
+        return json(OPEN_FACTS_MISS)
+      }
+      return json(UPC_MISS)
+    })
+    vi.stubEnv('GO_UPC_API_KEY', 'key')
+
+    const pending = lookup().then((response) => response)
+    await vi.waitFor(() => expect(order).toEqual(['off']))
+    finishOpenFacts()
+
+    expect((await pending).status).toBe(404)
+    expect(order).toEqual(['off', 'reseller', 'reseller'])
+  })
+
+  // #183: a name FoodKeeper can't search is not complete, so a matching English listing names it.
+  // No accent or stop word here: only Open Facts' lang says it is French.
+  it('names a French Open Facts product from a matching English listing', async () => {
+    answer({
+      openFacts: { ...OPEN_FACTS_HIT, product: { ...OPEN_FACTS_HIT.product, lang: 'fr', product_name: 'Lait entier', categories_tags: ['en:dairies', 'en:milks'] } },
+      upcItemDb: { total: 1, items: [{ title: 'Dairyland Whole Milk 4 L', brand: 'Dairyland', images: [] }] },
+    })
+
+    const response = await lookup()
+
+    expect(response.body.product).toMatchObject({ name: 'Dairyland Whole Milk', sources: ['Open Facts', 'UPCitemdb'] })
+  })
+
+  it('keeps an English translation Open Facts gave a French product, without asking the resellers', async () => {
+    answer({
+      openFacts: {
+        ...OPEN_FACTS_HIT,
+        product: { ...OPEN_FACTS_HIT.product, lang: 'fr', product_name: 'Lait entier', product_name_en: 'Whole Milk' },
+      },
+    })
+
+    expect((await lookup()).body.product).toMatchObject({ source: 'Open Facts', name: 'Whole Milk' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   // #183/#186: localized Open Facts fields in English when there is an English version.

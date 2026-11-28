@@ -32,7 +32,6 @@ const SCAN: ScanHandoff = {
     barcode: '012345678905',
     name: 'Whole Milk',
     brand: 'Dairyland',
-    description: null,
     quantity: '1 L',
     category: 'Milks',
     imageUrl: PRODUCT_IMAGE,

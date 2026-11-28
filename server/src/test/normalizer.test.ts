@@ -1,5 +1,5 @@
 import { foldText, tokenize } from '../../../expiry-tests/foodkeeper.js'
-import { aggregate, cleanTitle, normalize, type NormalizedProduct } from '../../../testscripts/normalizer.js'
+import { aggregate, cleanTitle, normalize, type NormalizedProduct } from '../food/productLookup.js'
 
 // Hand-built Open Food Facts bodies in the v3 shape, not live captures: no request is made here.
 function openFacts(product: Record<string, unknown>): NormalizedProduct {
@@ -88,7 +88,6 @@ describe('merging sources that disagree', () => {
     const swimsuit = upcItemDb({
       title: "Women's One Piece Swimsuit Tummy Control Bathing Suit",
       brand: 'Unbranded',
-      description: 'Swimwear for women, quick dry fabric.',
       category: 'Apparel & Accessories > Clothing > Swimwear',
       images: ['https://example.com/swimsuit.jpg'],
     })
@@ -99,7 +98,6 @@ describe('merging sources that disagree', () => {
       name: 'Margarine',
       brand: 'Becel',
       category: 'Spreads, Margarines',
-      description: null,
       imageUrl: null,
       sources: ['Open Facts'],
     })
@@ -110,7 +108,6 @@ describe('merging sources that disagree', () => {
     const listing = upcItemDb({
       title: 'Unico Kalamata Olives, 375 ml',
       brand: 'Unico',
-      description: 'Whole Kalamata olives in brine.',
       category: 'Luggage & Bags',
       images: ['https://example.com/olives.jpg'],
     })
@@ -119,7 +116,6 @@ describe('merging sources that disagree', () => {
 
     expect(merged).toMatchObject({
       category: null,
-      description: 'Whole Kalamata olives in brine.',
       imageUrl: 'https://example.com/olives.jpg',
       sources: ['Open Facts', 'UPCitemdb'],
     })
@@ -144,16 +140,16 @@ describe('merging sources that disagree', () => {
     [
       'by its tags',
       { lang: 'fr', product_name: 'Amandes décortiquées', categories_tags: ['en:nuts', 'en:almonds'] },
-      { title: 'Whole Natural Almonds', description: 'Raw almonds.' },
+      { title: 'Whole Natural Almonds', images: ['https://example.com/a.jpg'] },
     ],
-    ['by its brand', { product_name: 'Original', brands: 'Becel' }, { title: 'Becel Spread', description: 'Spread.' }],
+    ['by its brand', { product_name: 'Original', brands: 'Becel' }, { title: 'Becel Spread', images: ['https://example.com/b.jpg'] }],
     // Nothing to compare it against.
-    ['with no title or brand', { product_name: 'Margarine' }, { description: 'Spread.' }],
+    ['with no title or brand', { product_name: 'Margarine' }, { images: ['https://example.com/c.jpg'] }],
   ])('keeps a listing that matches %s', (_case, product, item) => {
     const merged = aggregate([openFacts(product), upcItemDb(item)], '1')
 
     expect(merged.sources).toEqual(['Open Facts', 'UPCitemdb'])
-    expect(merged.description).not.toBeNull()
+    expect(merged.sources).toContain('UPCitemdb')
   })
 
   // #183: Gerber baby food came back with only its French name, so FoodKeeper (English) had nothing
@@ -190,11 +186,11 @@ describe('merging sources that disagree', () => {
 
   it('keeps every listing when Open Facts has no name to check against', () => {
     const merged = aggregate(
-      [goUpc({ name: 'Margarine', description: 'Spread.' }), upcItemDb({ title: 'Swimsuit', description: 'Swimwear.' })],
+      [goUpc({ name: 'Margarine' }), upcItemDb({ title: 'Swimsuit', images: ['https://example.com/s.jpg'] })],
       '1',
     )
 
-    expect(merged).toMatchObject({ name: 'Margarine', description: 'Spread.', sources: ['Go-UPC', 'UPCitemdb'] })
+    expect(merged).toMatchObject({ name: 'Margarine', imageUrl: 'https://example.com/s.jpg', sources: ['Go-UPC', 'UPCitemdb'] })
   })
 })
 

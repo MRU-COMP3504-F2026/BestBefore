@@ -1,5 +1,5 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
-import type { FinalRecord } from '../../../testscripts/normalizer.js'
+import type { FinalRecord } from './productLookup.js'
 import { db } from '../db/index.js'
 import { items } from '../db/schema.js'
 import { appCategory, type ExpiryInput, type ShelfLife } from './expirySuggestion.js'
