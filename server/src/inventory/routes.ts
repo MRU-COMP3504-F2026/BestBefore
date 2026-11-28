@@ -1,7 +1,7 @@
 import express from 'express'
 import { and, asc, eq, isNotNull, inArray } from 'drizzle-orm'
 import { z } from 'zod'
-import { withFoodName } from '../../../testscripts/normalizer.js'
+import { withFoodName } from '../food/productLookup.js'
 import { requireAuth } from '../auth/requireAuth.js'
 import { db } from '../db/index.js'
 import { inventoryItems } from '../db/schema.js'

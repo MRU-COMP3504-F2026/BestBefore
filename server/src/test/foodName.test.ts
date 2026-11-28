@@ -6,7 +6,7 @@ import request from 'supertest'
 import { windowLength } from '../../../expiry-tests/expiry.js'
 import { FoodKeeper } from '../../../expiry-tests/foodkeeper.js'
 import { FOODKEEPER_PATH } from '../../../expiry-tests/strategies.js'
-import { aggregate, foodName, normalize, withFoodName, type FinalRecord } from '../../../testscripts/normalizer.js'
+import { aggregate, foodName, normalize, withFoodName, type FinalRecord } from '../food/productLookup.js'
 import { app } from '../app.js'
 import { db as appDb } from '../db/index.js'
 import { items } from '../db/schema.js'
@@ -213,7 +213,6 @@ describe('a cached row named without its food', () => {
     barcode: '0629307123313',
     name: 'LITTLE YELLOWS',
     brand: 'THE LITTLE POTATO CO.',
-    description: null,
     quantity: null,
     category: 'Plant-based foods',
     categoryTags: PLANT_TAGS,

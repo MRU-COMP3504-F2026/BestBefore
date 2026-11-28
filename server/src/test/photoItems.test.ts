@@ -5,7 +5,7 @@ import { eq, sql } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import type { PgliteDatabase } from 'drizzle-orm/pglite'
 import request from 'supertest'
-import type { FinalRecord } from '../../../testscripts/normalizer.js'
+import type { FinalRecord } from '../food/productLookup.js'
 import { app } from '../app.js'
 import { DEV_USER } from '../auth/devAuth.js'
 import { db as appDb } from '../db/index.js'
@@ -89,7 +89,6 @@ const PHOTO_ROW = {
   barcode: KEY,
   name: 'Greek Yogurt',
   brand: 'Chobani',
-  description: null,
   quantity: null,
   category: 'Dairy',
   categoryTags: null,
@@ -278,7 +277,6 @@ describe('saving an item AI Vision filled', () => {
       barcode: SCANNED,
       name: 'Plain Greek Yogurt',
       brand: 'Chobani',
-      description: null,
       quantity: '500 g',
       category: 'Dairies',
       imageUrl: null,

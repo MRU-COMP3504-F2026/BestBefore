@@ -7,7 +7,7 @@ import { formatDay, parseDay, predict, windowLength, type Storage } from '../../
 import { FoodKeeper } from '../../../expiry-tests/foodkeeper.js'
 import { FOODKEEPER_PATH } from '../../../expiry-tests/strategies.js'
 import { datesFromLength } from '../../../src/lib/shelfLifeDates.js'
-import type { FinalRecord } from '../../../testscripts/normalizer.js'
+import type { FinalRecord } from '../food/productLookup.js'
 import { app } from '../app.js'
 import { db as appDb } from '../db/index.js'
 import { items } from '../db/schema.js'
@@ -54,7 +54,7 @@ const OPEN_FACTS_HIT = {
 const OPEN_FACTS_MISS = { result: { id: 'product_not_found' } }
 const UPC_HIT = {
   total: 1,
-  items: [{ ean: '0012345678905', title: 'Reseller Milk Title', brand: 'Other', description: 'Fresh milk', images: [] }],
+  items: [{ ean: '0012345678905', title: 'Reseller Milk Title', brand: 'Other', images: [] }],
 }
 const UPC_MISS = { total: 0, items: [] }
 
@@ -63,7 +63,6 @@ const SINGLE: FinalRecord = {
   barcode: SCANNED,
   name: 'Whole Milk',
   brand: null,
-  description: null,
   quantity: null,
   category: null,
   imageUrl: null,
@@ -75,7 +74,6 @@ const MERGED: FinalRecord = {
   sources: ['Open Facts', 'UPCitemdb'],
   name: 'Whole Milk',
   brand: 'Dairyland',
-  description: 'Fresh milk',
   quantity: '400.0 g',
   category: 'Dairies, Milks',
   imageUrl: null,
@@ -175,7 +173,6 @@ describe('saving looked-up products', () => {
       barcode: SCANNED,
       name: 'Whole Milk',
       brand: 'Dairyland',
-      description: null,
       quantity: '400.0 g',
       category: 'Dairies, Milks',
       categoryTags: null,
@@ -186,7 +183,10 @@ describe('saving looked-up products', () => {
   })
 
   it('stores several hits as the exact merged record, with `sources` in order', async () => {
-    answer({ openFacts: OPEN_FACTS_HIT, upcItemDb: UPC_HIT })
+    // No image on Open Facts, so the listing is asked to fill it.
+    const incomplete: Record<string, unknown> = { ...OPEN_FACTS_HIT.product }
+    delete incomplete.image_front_url
+    answer({ openFacts: { ...OPEN_FACTS_HIT, product: incomplete }, upcItemDb: UPC_HIT })
 
     const response = await lookup()
 
@@ -211,7 +211,6 @@ describe('saving looked-up products', () => {
       ...SINGLE,
       name: 'Crème "brûlée" \\ 🍮 100%',
       brand: "O'Neill; DROP TABLE items; --",
-      description: 'line one\nline two\ttabbed',
       ingredients: '牛乳, ' + 'x'.repeat(10_000),
     }
 
@@ -685,12 +684,12 @@ describe('the shelf life on a saved row', () => {
     const { shelfLife } = (await suggest(REQUEST)).body
 
     await lookup()
-    await saveItem(SCANNED, { ...YOGURT, description: 'Updated' }, true)
+    await saveItem(SCANNED, { ...YOGURT, quantity: 'Updated' }, true)
     await saveItem(SCANNED, YOGURT, false)
 
     const row = await rowFor(KEY)
     expect(row.expirySuggestion).toStrictEqual(shelfLife)
-    expect(row.payload.description).toBe('Updated')
+    expect(row.payload.quantity).toBe('Updated')
   })
 
   it('still answers when the table can not be read', async () => {

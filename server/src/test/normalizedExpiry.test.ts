@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { FinalRecord } from '../../../testscripts/normalizer.js'
+import type { FinalRecord } from '../food/productLookup.js'
 import { appCategory, suggestExpiry, suggestionFromShelfLife } from '../food/expirySuggestion.js'
 
 // Real normalizer output, captured live, through the real engine. See docs/scanflow-expiry.md.

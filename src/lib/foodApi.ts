@@ -77,14 +77,13 @@ export async function identifyFood(image: Blob, signal?: AbortSignal): Promise<F
   return parsed.data
 }
 
-// The normalizer's FINAL record (testscripts/normalizer.ts), unchanged: `source` when one database
+// The normalizer's FINAL record (server/src/food/productLookup.ts), unchanged: `source` when one database
 // had the product, `sources` when several were merged. Mirrors its two types. `quantity` here is
 // the package size ("400.0 g"), which is not how many items the user is adding.
 const productFields = {
   barcode: z.string(),
   name: z.string().nullable(),
   brand: z.string().nullable(),
-  description: z.string().nullable(),
   quantity: z.string().nullable(),
   // A malformed saved row counts as no category, as on the server, rather than failing the scan.
   category: z.string().nullable().catch(null),
