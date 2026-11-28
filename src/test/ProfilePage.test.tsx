@@ -26,6 +26,8 @@ function renderProfile() {
       <Routes>
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/login" element={<p>Login</p>} />
+        <Route path="/items" element={<p>Items</p>} />
+        <Route path="/forgot-password" element={<p>Forgot password</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -56,10 +58,27 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('Login')).toBeInTheDocument()
   })
 
+  it('opens the inventory from My Items', async () => {
+    renderProfile()
+
+    await userEvent.click(screen.getByRole('button', { name: 'My Items' }))
+
+    expect(await screen.findByText('Items')).toBeInTheDocument()
+  })
+
+  it('opens the password reset from Change Password', async () => {
+    renderProfile()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Change Password' }))
+
+    expect(await screen.findByText('Forgot password')).toBeInTheDocument()
+  })
+
   it('disables log out while auth is disabled', () => {
     devAuth.AUTH_DISABLED = true
     renderProfile()
 
     expect(screen.getByRole('button', { name: 'Log out' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Change Password' })).toBeDisabled()
   })
 })
