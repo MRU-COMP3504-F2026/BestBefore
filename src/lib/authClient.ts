@@ -68,6 +68,14 @@ export async function signOut(): Promise<AuthResult> {
   return toAuthResult(error)
 }
 
+// The name shown on the profile. Better Auth refreshes the session itself after /update-user, so
+// useAuthSession picks the new name up without a reload.
+export async function updateName(name: string): Promise<AuthResult> {
+  if (AUTH_DISABLED) return { ok: true }
+  const { error } = await authClient.updateUser({ name })
+  return toAuthResult(error)
+}
+
 // Neon Auth emails the reset link (sender configured in Neon Console, not here). The link opens
 // Neon's endpoint, which redirects to redirectTo with ?token=... or ?error=INVALID_TOKEN.
 // Neon returns success for unknown emails too, so this never reveals whether an account exists.
