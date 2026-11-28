@@ -54,3 +54,10 @@
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
+
+.profile-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}

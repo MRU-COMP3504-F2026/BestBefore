@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
 import PageHeader from '../components/PageHeader'
-import { UserIcon } from '../components/icons'
+import { ListIcon, UserIcon } from '../components/icons'
 import { signOut, useAuthSession } from '../lib/authClient'
 import { AUTH_DISABLED } from '../lib/devAuth'
 import '../styles/ProfilePage.css'
@@ -45,7 +45,14 @@ export default function ProfilePage() {
         <p className="profile-email">{user.email}</p>
       </section>
 
-      <div className="profile-actions">
+      <nav className="profile-actions" aria-label="Account">
+        <Button icon={<ListIcon />} onClick={() => navigate('/items')}>
+          My Items
+        </Button>
+        {/* The emailed reset link is the only way to change a password for now. */}
+        <Button variant="secondary" onClick={() => navigate('/forgot-password')} disabled={AUTH_DISABLED}>
+          Change Password
+        </Button>
         <a
           href={BUG_REPORT_URL}
           target="_blank"
@@ -58,7 +65,7 @@ export default function ProfilePage() {
         <Button variant="secondary" onClick={onLogout} disabled={isLoggingOut || AUTH_DISABLED}>
           Log out
         </Button>
-      </div>
+      </nav>
     </div>
   )
 }
