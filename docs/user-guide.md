@@ -80,7 +80,7 @@ The dashboard includes:
 5. Enter the best-before date with the date picker, and make any edits you would like.  
 6. Tap Save. The item now appears in your inventory.
 
-If something goes wrong, add items manually.
+If the camera can't read the barcode, tap Type Barcode, enter the digits printed under it, and tap Look Up. BestBefore looks the product up the same way as a scan. If something else goes wrong, add items manually.
 
 **Add an item manually**
 
@@ -141,7 +141,6 @@ The following features are planned for future development but are not yet availa
 | **Profile Management** | Allow users to edit their account information and reset their passwords through the Profile page. |
 | **Keep Expired Item and Set a Later Reminder** | Allows users to keep items that might still be usable or need a second look. Prevents accidental deletion.   |
 | **Remove Inventory by Category** | Remove entire groups of items based on their category.  |
-| **Look up Manually Typed Barcode** | Accept barcode when typed in, send it through the same product lookup path. |
 | **AI Inventory Summarizer**  | Allows users to summarize what they have in their inventory using AI.  |
 
 ## **How to Report a Bug** 

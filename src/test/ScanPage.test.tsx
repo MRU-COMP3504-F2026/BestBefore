@@ -352,6 +352,56 @@ describe('ScanPage', () => {
     })
   })
 
+  describe('typing a barcode', () => {
+    async function openTyping() {
+      renderScan()
+      await screen.findByText('Scanning for barcode…')
+      await userEvent.click(screen.getByRole('button', { name: 'Type Barcode' }))
+    }
+
+    it('looks up a typed barcode the same way as a scan, keeping leading zeros', async () => {
+      vi.mocked(lookupBarcode).mockResolvedValue({ barcode: '0012345678905', product: null, category: null, notice: null })
+      await openTyping()
+
+      await userEvent.type(screen.getByLabelText('Barcode number'), '0012 3456-78905{Enter}')
+
+      expect(vi.mocked(lookupBarcode).mock.lastCall![0]).toBe('0012345678905')
+      const handoff = await screen.findByTestId('handoff')
+      expect(JSON.parse(handoff.textContent!).barcode).toBe('0012345678905')
+    })
+
+    it.each(['1234567', '123456789012345', '12345abc'])('rejects %s without a lookup', async (code) => {
+      await openTyping()
+
+      await userEvent.type(screen.getByLabelText('Barcode number'), `${code}{Enter}`)
+
+      expect(await screen.findByText('Enter the 8 to 14 digits under the barcode.')).toBeInTheDocument()
+      expect(lookupBarcode).not.toHaveBeenCalled()
+    })
+
+    it('pauses the camera while typing and scans again on Cancel', async () => {
+      await openTyping()
+      expect(screen.queryByText('Scanning for barcode…')).not.toBeInTheDocument()
+      const starts = quagga.init.mock.calls.length
+
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(await screen.findByText('Scanning for barcode…')).toBeInTheDocument()
+      expect(quagga.init.mock.calls.length).toBe(starts + 1)
+    })
+
+    it('cancels a running lookup on Cancel', async () => {
+      await openTyping()
+      await userEvent.type(screen.getByLabelText('Barcode number'), '012345678905{Enter}')
+      const signal = vi.mocked(lookupBarcode).mock.lastCall![1]
+
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(signal.aborted).toBe(true)
+      expect(screen.queryByTestId('handoff')).not.toBeInTheDocument()
+    })
+  })
+
   it('releases the camera when closed', async () => {
     renderScan()
     await screen.findByText('Scanning for barcode…')

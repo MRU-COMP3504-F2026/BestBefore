@@ -3,12 +3,13 @@
  * License: MIT (https://github.com/motiondivision/motion/blob/main/LICENSE.md)
  * Copyright (c) 2024 Motion B.V.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import AiDevWarning from '../components/AiDevWarning'
 import Button from '../components/Button'
 import ScanRecognized from '../components/ScanRecognized'
+import TextField from '../components/TextField'
 import {
   BarcodeIcon,
   CircleAlertIcon,
@@ -45,6 +46,9 @@ const RECOGNIZED_HOLD_MS = 1200
 
 type ScanSource = 'barcode' | 'ai'
 
+// What the scanner reads and the server accepts: EAN-8 up to GTIN-14, leading zeros kept.
+const BARCODE = /^\d{8,14}$/
+
 export default function ScanPage() {
   useEffect(() => {
     document.title = 'BestBefore | Scan Barcode'
@@ -63,8 +67,35 @@ export default function ScanPage() {
   const recognizer = useFoodRecognizer(aiVideoRef, isAi && !showAiWarning)
   const ai = isAi && !showAiWarning ? recognizer : null
 
+  // A barcode typed in when the camera can't read it. null while the form is closed.
+  const [typing, setTyping] = useState<string | null>(null)
+  const [typedError, setTypedError] = useState<string | null>(null)
+  const [typedBarcode, setTypedBarcode] = useState<string | null>(null)
+
+  const openTyping = () => {
+    scanner.cancel()
+    setTyping('')
+    setTypedError(null)
+  }
+  const closeTyping = () => {
+    setTyping(null)
+    setTypedBarcode(null)
+    scanner.restart()
+  }
+  const submitTyped = (event: FormEvent) => {
+    event.preventDefault()
+    const code = (typing ?? '').replace(/[\s-]/g, '')
+    if (!BARCODE.test(code)) {
+      setTypedError('Enter the 8 to 14 digits under the barcode.')
+      return
+    }
+    setTypedBarcode(code)
+  }
+
   const onSourceChange = (next: ScanSource) => {
     if (next === source) return
+    setTyping(null)
+    setTypedBarcode(null)
     setSource(next)
     if (next === 'ai') {
       setAiConfirmed(false)
@@ -87,14 +118,17 @@ export default function ScanPage() {
   // Recognition results stay inside the viewfinder; full-screen results are for product lookup.
   const recognized = isCamera && scanner.status === 'recognized' ? scanner : null
   const recognizedBarcode = recognized?.barcode
+  // A scanned or typed barcode, looked up the same way.
+  const lookupCode = recognizedBarcode ?? typedBarcode
 
-  // A recognized barcode goes straight to the add form, found or not: a failed lookup still
-  // leaves the barcode to keep and a form to fill in. Scan Again or Close cancels it.
+  // A recognized or typed barcode goes straight to the add form, found or not: a failed lookup
+  // still leaves the barcode to keep and a form to fill in. Scan Again, Cancel or Close cancels it.
   useEffect(() => {
-    if (!recognizedBarcode) return
+    if (!lookupCode) return
     const abort = new AbortController()
-    const hold = new Promise((resolve) => setTimeout(resolve, RECOGNIZED_HOLD_MS))
-    Promise.all([lookupBarcode(recognizedBarcode, abort.signal), hold])
+    // Only a scan has a recognition animation to wait for.
+    const hold = new Promise((resolve) => setTimeout(resolve, recognizedBarcode ? RECOGNIZED_HOLD_MS : 0))
+    Promise.all([lookupBarcode(lookupCode, abort.signal), hold])
       .then(([scan]) => {
         if (!abort.signal.aborted) navigate('/items/new', { state: { scan } })
       })
@@ -102,7 +136,7 @@ export default function ScanPage() {
         // Only an abort rejects, and whoever aborted has already moved on.
       })
     return () => abort.abort()
-  }, [recognizedBarcode, navigate])
+  }, [lookupCode, recognizedBarcode, navigate])
 
   const identified = ai?.status === 'identified' ? ai : null
   const identifying = ai?.status === 'identifying' ? ai : null
@@ -334,7 +368,37 @@ export default function ScanPage() {
         <motion.div className="scan-controls-icon" {...fadeUp(CONTROLS_DELAY)}>
           {isAi ? <SparklesIcon /> : <ScanBarcodeIcon />}
         </motion.div>
-        {hasResult ? (
+        {typing !== null ? (
+          <motion.form className="scan-controls-item scan-typed" onSubmit={submitTyped} noValidate {...fadeUp(0)}>
+            <TextField
+              label="Barcode number"
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus
+              placeholder="e.g. 012345678905"
+              value={typing}
+              error={typedError ?? undefined}
+              disabled={!!typedBarcode}
+              onChange={(event) => {
+                setTyping(event.target.value)
+                setTypedError(null)
+              }}
+            />
+            {typedBarcode && (
+              <div className="scan-status" role="status">
+                <p className="scan-status-title">Looking up product…</p>
+              </div>
+            )}
+            <div className="scan-controls-row">
+              <Button variant="secondary" onClick={closeTyping}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!!typedBarcode}>
+                Look Up
+              </Button>
+            </div>
+          </motion.form>
+        ) : hasResult ? (
           <>
             {identified && (
               <motion.div className="scan-controls-item" {...fadeUp(0)}>
@@ -401,7 +465,14 @@ export default function ScanPage() {
             </motion.div>
           </>
         )}
-        <motion.div className="scan-controls-item" {...fadeUp(CONTROLS_DELAY + 0.12)}>
+        {isCamera && typing === null && !recognized && (
+          <motion.div className="scan-controls-item" {...fadeUp(CONTROLS_DELAY + 0.12)}>
+            <Button variant="secondary" onClick={openTyping}>
+              Type Barcode
+            </Button>
+          </motion.div>
+        )}
+        <motion.div className="scan-controls-item" {...fadeUp(CONTROLS_DELAY + 0.15)}>
           {addManually}
         </motion.div>
       </div>
