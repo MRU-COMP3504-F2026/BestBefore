@@ -269,6 +269,43 @@ describe('AddItemPage', () => {
       expect(screen.getByLabelText(/Product name/)).toHaveValue('Whole Milk')
     })
 
+    it('clears a wrong match on Not This Product, keeping the scanned barcode', async () => {
+      renderAddItem({ ...MILK, product: { ...MILK.product!, imageUrl: 'https://images.test/milk.jpg' } })
+      expect(screen.getByRole('img', { name: 'Product' })).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Not This Product' }))
+
+      expect(screen.getByLabelText(/Product name/)).toHaveValue('')
+      expect(screen.getByLabelText(/Product name/)).toHaveFocus()
+      expect(screen.getByLabelText(/Brand/)).toHaveValue('')
+      expect(screen.getByLabelText(/Category/)).toHaveValue('')
+      expect(screen.getByLabelText(/^Barcode/)).toHaveValue('012345678905')
+      expect(screen.queryByRole('img', { name: 'Product' })).not.toBeInTheDocument()
+      expect(screen.queryByText('How many packages. Each one is 400.0 g.')).not.toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Product details cleared')
+      expect(screen.queryByRole('button', { name: 'Not This Product' })).not.toBeInTheDocument()
+    })
+
+    it("saves the user's own details after Not This Product, without the wrong product's image", async () => {
+      fakeApi()
+      renderAddItem({ ...MILK, product: { ...MILK.product!, imageUrl: 'https://images.test/milk.jpg' } })
+      await userEvent.click(screen.getByRole('button', { name: 'Not This Product' }))
+
+      await userEvent.type(screen.getByLabelText(/Product name/), 'Oat Milk')
+      await userEvent.type(screen.getByLabelText(/Best before date/), '2099-01-01')
+      await userEvent.click(screen.getByRole('button', { name: 'Save Item' }))
+
+      await waitFor(() => expect(savedBody()).toBeTruthy())
+      expect(savedBody()).toMatchObject({ name: 'Oat Milk', brand: null, category: null, barcode: '012345678905' })
+      expect(savedBody()).not.toHaveProperty('imageUrl')
+    })
+
+    it('offers no Not This Product when nothing was found', () => {
+      renderAddItem({ barcode: '012345678905', category: null, product: null, notice: 'No product found.' })
+
+      expect(screen.queryByRole('button', { name: 'Not This Product' })).not.toBeInTheDocument()
+    })
+
     it('leaves the barcode and the reason when the lookup found nothing', async () => {
       renderAddItem({
         barcode: '012345678905',

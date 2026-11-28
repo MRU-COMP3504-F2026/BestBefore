@@ -73,7 +73,9 @@ export default function AddItemPage() {
   const scan = handoff?.scan ?? null
   // Set only when AI Vision sent us here: a food named from a photo, with nothing looked up.
   const photo = scan ? null : (handoff?.photo ?? null)
-  const product = scan?.product ?? null
+  // Set by Not This Product: the lookup matched the wrong product, so none of its details are used.
+  const [rejected, setRejected] = useState(false)
+  const product = rejected ? null : (scan?.product ?? null)
   const fromScanner = Boolean(scan || photo)
   // Gemini's category is free text ("Fresh fruit"). It only picks a category when it is one of ours.
   const photoCategory =
@@ -97,6 +99,7 @@ export default function AddItemPage() {
     control,
     getValues,
     setValue,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useForm<AddItemValues>({
     resolver: zodResolver(addItemSchema),
@@ -185,6 +188,19 @@ export default function AddItemPage() {
     }
   }
 
+  // Clears what the wrong product filled in. The barcode is what the user scanned, so it stays.
+  const rejectProduct = () => {
+    setRejected(true)
+    for (const field of ['name', 'brand', 'category'] as const) {
+      setValue(field, '', { shouldDirty: true })
+    }
+    if (acceptedDate && getValues('bestBefore') === acceptedDate) {
+      setValue('bestBefore', '', { shouldDirty: true })
+    }
+    setAcceptedDate(null)
+    setFocus('name')
+  }
+
   const acceptSuggestion = (date: string) => {
     setValue('bestBefore', date, { shouldValidate: true, shouldDirty: true })
     setAcceptedDate(date)
@@ -240,6 +256,19 @@ export default function AddItemPage() {
         {scan?.notice && (
           <p className="add-item-notice" role="status">
             {scan.notice}
+          </p>
+        )}
+        {product && (
+          <div className="add-item-notice add-item-match">
+            <p>Details filled in from the product found for this barcode.</p>
+            <Button variant="secondary" disabled={isSubmitting} onClick={rejectProduct}>
+              Not This Product
+            </Button>
+          </div>
+        )}
+        {rejected && (
+          <p className="add-item-notice" role="status">
+            Product details cleared. Enter them below.
           </p>
         )}
         {photo && (
