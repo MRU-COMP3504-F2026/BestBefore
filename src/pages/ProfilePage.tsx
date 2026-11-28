@@ -53,6 +53,10 @@ export default function ProfilePage() {
         <Button variant="secondary" onClick={() => navigate('/forgot-password')} disabled={AUTH_DISABLED}>
           Change Password
         </Button>
+        {/* Nothing to log out of while the dev auth bypass is on. */}
+        <Button variant="secondary" onClick={onLogout} disabled={isLoggingOut || AUTH_DISABLED}>
+          Log out
+        </Button>
         <a
           href={BUG_REPORT_URL}
           target="_blank"
@@ -61,10 +65,6 @@ export default function ProfilePage() {
         >
           Report a Bug ↗
         </a>
-        {/* Nothing to log out of while the dev auth bypass is on. */}
-        <Button variant="secondary" onClick={onLogout} disabled={isLoggingOut || AUTH_DISABLED}>
-          Log out
-        </Button>
       </nav>
     </div>
   )
