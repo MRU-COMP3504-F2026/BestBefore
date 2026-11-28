@@ -76,7 +76,7 @@ The dashboard includes:
 1. From the inventory, tap Add Item, then Scan Barcode.  
 2. Allow camera access if prompted.  
 3. Point the camera at the barcode and hold steady. Use the on-screen frame as a guide.  
-4. When the barcode is read, BestBefore looks up the product and shows its name, brand, suggested category and photo (if available).  
+4. When the barcode is read, BestBefore looks up the product and shows its name, brand, suggested category and photo (if available). If it found the wrong product, tap Not This Product to clear those details and type them in yourself.  
 5. Enter the best-before date with the date picker, and make any edits you would like.  
 6. Tap Save. The item now appears in your inventory.
 
