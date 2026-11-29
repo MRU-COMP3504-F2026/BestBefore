@@ -48,19 +48,26 @@ The tag identifies the specific repository commit containing the application sou
 
 # Getting Started (Clone, Build, Test, Run)
 
-Clone BestBefore's repository by running `git clone <link>`, where link is obtained by clicking code at the top of this repository, and copying the HTTPS web clone link.
+This is the short version. The [Developer Guide](docs/developer-guide.md) has the same steps with more detail, plus the repository map, test conventions and release steps.
 
-## Prerequisites:
+## Prerequisites
 
-- Node.js 22+ (CI uses 22) and npm.
+Git, Node.js 22 or newer (CI uses 22), and npm.
 
-- `npm install` (CI uses `npm ci`)
+## Clone and install
+
+```sh
+git clone https://github.com/MRU-COMP3504-F2026/BestBefore.git
+cd BestBefore
+git switch dev
+npm ci
+```
+
+`npm ci` installs exactly what the committed lockfile lists, the same as CI.
 
 ## Environment
 
-Copy `.env.example` to `.env.local` and fill in your secrets. Instructions to how to obtain such secrets are documented in the `.env.example` file. 
-
-`.env.example` has the database url secret prefilled with a throwaway test database for ease of use if preferred.
+Copy `.env.example` to `.env.local` and fill in your secrets. Each variable in `.env.example` has a comment saying where to get its value. `DATABASE_URL` comes prefilled with a throwaway test database, so you can start without your own.
 
 **Note:** Some features will not work without the right variables or secrets.
 
@@ -69,48 +76,54 @@ Copy `.env.example` to `.env.local` and fill in your secrets. Instructions to ho
 | `DATABASE_URL` | Neon Postgres: the server, `db:*` scripts |
 | `NEON_AUTH_URL`, `VITE_NEON_AUTH_URL` | Login (server / client) |
 | `PORT` | API port (defaults to 3000; Vite proxies `/api` to `localhost:3000`) |
-| `VITE_DISABLE_AUTH` | Optional dev-only login bypass (`true`); ignored in Vercel production |
+| `VITE_DISABLE_AUTH` | Optional dev-only login bypass (`true`); ignored in Vercel production and in the server tests |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional: AI Vision and the Gemini expiry fallback |
 | `GO_UPC_API_KEY` | Optional: extra barcode source (Open Food Facts and UPCitemdb work without it) |
 | `EXPIRY_AI_FALLBACK_ENABLED` | Optional: set `false` to turn off the Gemini expiry fallback |
 
-## Database (first time/after schema change)
+## Database (first time, or after a schema change)
 
-**Note:** Not needed if using prefilled throwaway database url in `.env.example`
+Not needed with the prefilled throwaway `DATABASE_URL`.
 
-`npm run db:migrate`: Apply drizzle migrations to DATABASE_URL
-
-`npm run db:seed`: Optional, mock inventory for dev user (replaces that dev user's items)
+| Command | What it does |
+| :---- | :---- |
+| `npm run db:migrate` | Applies the Drizzle migrations to the database `DATABASE_URL` points at |
+| `npm run db:seed` | Optional: replaces the dev user's items with sample inventory |
 
 ## Run (dev)
 
-`npm run dev`: Vite client + server API, side by side
+```sh
+npm run dev
+```
 
-Or run them separately with `npm run dev:client` and `npm run dev:server`
+Starts the Vite client and the Express API together. To run them separately, use `npm run dev:client` and `npm run dev:server`.
 
-## Test:
+## Test
 
-`npm test`: Client and server tests in a single run
+```sh
+npm test
+```
 
-Tests do not need real secrets because the server test config uses placeholder values. 
+Runs the client and server suites once. Tests need no secrets, database or network: the server test config supplies placeholder values and switches the dev auth bypass off.
 
-**If `VITE_DISABLE_AUTH=true` is in your .env.local file, 3 server auth tests fail**. Change to `VITE_DISABLE_AUTH=FALSE` before running tests.
+## Full CI check and build
 
-## Full CI Check and Build (same order as `.github/workflows/ci.yml`)
+Same order as `.github/workflows/ci.yml`. Results for every run are on the [Actions tab](https://github.com/MRU-COMP3504-F2026/BestBefore/actions).
 
-`npm run lint`
+```sh
+npm run lint
+npm run typecheck
+npm run test:coverage
+npm run build
+```
 
-`npm run typecheck`
-
-`npm run test:coverage`
-
-`npm run build`: client to dist/, server via server/tsconfig.json
+`npm run build` builds the client into `dist/` and compiles the server with `server/tsconfig.json`.
 
 # Beta Features
 
 - **Accounts:** Register, log in and log out through Neon Auth. Every inventory route needs a signed-in user, and each user sees only their own items (auth environment flag true uses a test dev user without needed log in).
 
-- **Barcode Scanning:** Scan a product with the device camera. BestBefore checks its shared product catalog first, then Open Food Facts, UPCitemdb and, if a key is set, Go-UPC. It prefills the name, brand and barcode in an add item form.
+- **Barcode Scanning:** Scan a product with the device camera, or type the barcode in. BestBefore checks its shared product catalog first, then Open Food Facts, and only asks UPCitemdb and, if a key is set, Go-UPC to fill details Open Food Facts is missing. It prefills the add item form, and Not This Product clears a wrong match.
 
 - **AI Vision:** Take a photo of an item that has no barcode. Gemini prefills the name, plus brand, category and quantity when it is confident, and the photo is kept on user's item.
 
@@ -118,13 +131,13 @@ Tests do not need real secrets because the server test config uses placeholder v
 
 - **Manual Add and Edit:** Add items manually via an add item form, and edit name, brand, category, quantity and dates from the item detail page.
 
-- **Expiry Views:** Home previews the items expiring soonest and My Items lists everything, soonest first. Expired items show in red with "Expired on <date>".
+- **Expiry Views:** Home previews the items expiring soonest and My Items lists everything, soonest first, with filters for expired and expiring soon items and five sort options. Expired items show in red with "Expired on <date>".
 
-- **Deleting Items:** Delete items via option inside specific item detail pages or via removal option on an expired item's card in My Items.
+- **Deleting Items:** Delete an item from its details page, remove an expired item straight from its card, or remove several at once on the Remove Items screen.
+
+- **Profile:** See your account, change your display name, reset your password by email, and report a bug.
 
 ### Known Limitations
-
-- Forgot password is a placeholder and sends no email.
 
 - AI features need `GEMINI_API_KEY`. They are rate limited per user and use paid Gemini quota.
 
