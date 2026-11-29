@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import ProfilePage from '../pages/ProfilePage'
-import { signOut, updateName } from '../lib/authClient'
+import { changePassword, signOut, updateName } from '../lib/authClient'
 
 const devAuth = vi.hoisted(() => ({ AUTH_DISABLED: false }))
 
@@ -19,6 +19,7 @@ vi.mock('../lib/authClient', () => ({
   }),
   signOut: vi.fn(async () => ({ ok: true })),
   updateName: vi.fn(async () => ({ ok: true })),
+  changePassword: vi.fn(async () => ({ ok: true })),
 }))
 
 function renderProfile() {
@@ -38,6 +39,7 @@ describe('ProfilePage', () => {
   afterEach(() => {
     devAuth.AUTH_DISABLED = false
     vi.mocked(updateName).mockClear()
+    vi.mocked(changePassword).mockClear()
   })
 
   describe('changing the name', () => {
@@ -118,12 +120,51 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('Items')).toBeInTheDocument()
   })
 
-  it('opens the password reset from Change Password', async () => {
-    renderProfile()
+  describe('changing the password', () => {
+    async function fillPasswordForm(current: string, next: string, confirm = next) {
+      renderProfile()
+      await userEvent.click(screen.getByRole('button', { name: 'Change Password' }))
+      await userEvent.type(screen.getByLabelText('Current password'), current)
+      await userEvent.type(screen.getByLabelText('New password'), next)
+      await userEvent.type(screen.getByLabelText('Confirm new password'), confirm)
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    }
 
-    await userEvent.click(screen.getByRole('button', { name: 'Change Password' }))
+    it('changes the password with the current one and says other devices were signed out', async () => {
+      await fillPasswordForm('old-password', 'new-password-1')
 
-    expect(await screen.findByText('Forgot password')).toBeInTheDocument()
+      expect(changePassword).toHaveBeenCalledWith('old-password', 'new-password-1')
+      expect(await screen.findByRole('status')).toHaveTextContent('Password changed')
+      expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument()
+    })
+
+    it('keeps the form open and shows the error when the current password is wrong', async () => {
+      vi.mocked(changePassword).mockResolvedValueOnce({ ok: false, error: 'Your current password is incorrect' })
+
+      await fillPasswordForm('wrong-password', 'new-password-1')
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Your current password is incorrect')
+      expect(screen.getByLabelText('Current password')).toBeInTheDocument()
+    })
+
+    it.each([
+      ['a new password under 8 characters', 'old-password', 'short', 'short', 'at least 8 characters'],
+      ['a confirmation that does not match', 'old-password', 'new-password-1', 'new-password-2', 'do not match'],
+      ['the same password again', 'same-password', 'same-password', 'same-password', 'different from your current'],
+    ])('rejects %s without calling Neon Auth', async (_case, current, next, confirm, message) => {
+      await fillPasswordForm(current, next, confirm)
+
+      expect(await screen.findByText(new RegExp(message))).toBeInTheDocument()
+      expect(changePassword).not.toHaveBeenCalled()
+    })
+
+    it('links to the emailed reset for a forgotten current password', async () => {
+      renderProfile()
+      await userEvent.click(screen.getByRole('button', { name: 'Change Password' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Forgot your current password?' }))
+
+      expect(await screen.findByText('Forgot password')).toBeInTheDocument()
+    })
   })
 
   it('disables log out while auth is disabled', () => {
