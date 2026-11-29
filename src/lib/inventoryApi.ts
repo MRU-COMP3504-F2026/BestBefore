@@ -1,7 +1,6 @@
 import {  useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
-import { ApiError, apiFetch } from './api'
-import { getApiToken } from './authClient'
+import { ApiError, apiFetch, authFetch } from './api'
 import { todayIsoDate } from './dates'
 import { expirySuggestionSchema, type ExpirySuggestion } from './foodApi'
 
@@ -106,11 +105,7 @@ export async function fetchItemExpirySuggestion(
 // The AI Vision still saved with one of the signed-in user's items. The route needs the token, so
 // an <img> can't load it directly.
 export async function fetchItemPhoto(id: number, signal?: AbortSignal): Promise<Blob> {
-  const token = await getApiToken()
-  const response = await fetch(`/api/inventory/${id}/photo`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    signal,
-  })
+  const response = await authFetch(`/inventory/${id}/photo`, { signal })
   if (!response.ok) throw new ApiError(response.status)
   return response.blob()
 }

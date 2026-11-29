@@ -1,4 +1,4 @@
-import { getApiToken } from './authClient'
+import { getApiToken, signOut } from './authClient'
 
 // status is the HTTP status. serverMessage is the API's own { error } text, when it sent one.
 export class ApiError extends Error {
@@ -21,19 +21,27 @@ async function readErrorMessage(response: Response): Promise<string | undefined>
   }
 }
 
+// Every request to our API goes through here, so it always carries the signed-in user's token. A 401
+// means the server no longer accepts this session: it expired, or the user changed their password on
+// another device. Signing out clears the session in the auth client too, and RequireAuth then sends
+// the user to log in, instead of every page showing a generic error it can't recover from.
+export async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const token = await getApiToken()
+  const response = await fetch(`/api${path}`, {
+    ...init,
+    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers },
+  })
+  if (response.status === 401) void signOut()
+  return response
+}
+
 export async function apiFetch<T>(
   path: string,
   options?: RequestInit,
 ): Promise<T> {
-  const token = await getApiToken()
-
-  const response = await fetch(`/api${path}`, {
+  const response = await authFetch(path, {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options?.headers,
-    },
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
   })
 
   if (!response.ok) {
