@@ -104,6 +104,15 @@ If the camera can't read the barcode, tap Type Barcode, enter the digits printed
 2. Tap Delete.  
 3. Tap Delete item to confirm, or Cancel to keep it. Deleting cannot be undone.
 
+### Change your password
+
+1. Tap the profile icon at the top of the home screen.  
+2. Tap Change Password.  
+3. Enter your current password, then your new password twice. It needs at least 8 characters and has to be different from the current one.  
+4. Tap Save. Any other phones or computers you were logged in on are logged out, so log in there again with the new password.
+
+If your current password is wrong, the form says so and stays open. If you've forgotten it, tap Forgot your current password? to get a reset link by email, or tap Forgot password? on the log-in screen.
+
 ### Delete expired items
 
 There are two ways to delete items: remove a single expired item straight from the inventory list, or use the Remove Items screen to remove several at once.
@@ -143,7 +152,7 @@ The following features are planned for future development but are not yet availa
 |  Feature |  Description |
 | ----- | ----- |
 |  **Recurring Shopping List** | Keep track of frequently purchased items and make restocking easier. |
-| **More Profile Settings** | Change your email address or add a profile picture from the Profile page. You can already change your name and reset your password there. |
+| **More Profile Settings** | Change your email address or add a profile picture from the Profile page. You can already change your name and your password there. |
 | **Keep Expired Item and Set a Later Reminder** | Allows users to keep items that might still be usable or need a second look. Prevents accidental deletion.   |
 | **Remove Inventory by Category** | Remove entire groups of items based on their category.  |
 | **AI Inventory Summarizer**  | Allows users to summarize what they have in their inventory using AI.  |
@@ -201,6 +210,7 @@ There are no known open bugs in this release. Reported bugs and their status are
 | Incomplete or unexpected barcode details [#186](https://github.com/MRU-COMP3504-F2026/BestBefore/issues/186) | Some scans gave an incomplete name, a wrong category or no suggested date. | **Fixed:** product lookups are checked and cleaned up before the form is filled. |
 | Signed-in users could not save an item [#187](https://github.com/MRU-COMP3504-F2026/BestBefore/issues/187), [#202](https://github.com/MRU-COMP3504-F2026/BestBefore/issues/202) | Saving a scanned or typed item failed with a sign-in error, even after signing in again. | **Fixed:** items save normally once signed in. |
 | Scanner showed the wrong barcode number | The scanner sometimes read a number different from the one on the package and then could not find the product. | **Fixed:** low-confidence reads are now ignored. If a code still won't scan, use Type Barcode. |
+| Wrong password gave no message | Logging in with the wrong password did nothing: no error, and the Log in button just came back. | **Fixed:** the log-in, sign-up, password and name forms now show what went wrong. |
 | Expiring Soon filter showed too many items | The Expiring Soon filter on My Items listed items up to 7 days away, while the yellow cards mean 3 days or less. | **Fixed:** the filter now lists exactly the yellow items. |
 
 ### Limitations

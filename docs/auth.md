@@ -125,6 +125,23 @@ npm run db:migrate    # applies it to DATABASE_URL
 5. Before launch: turn off "Allow Localhost" on production. Set up custom SMTP (see Password reset below); the shared
    default sender is rate-limited and cannot be relied on for reset links.
 
+## Changing the password (signed in)
+
+The profile page's Change Password form calls `changePassword` in `src/lib/authClient.ts`, which posts the current and
+new password to Neon's `change-password` endpoint with `revokeOtherSessions: true`, so every other session for the
+user ends. The form checks the new password first (8 to 128 characters, matching confirmation, not the current one).
+Neon answers a wrong current password with a credentials error, which the form shows as "Your current password is
+incorrect". It needs no Neon Console setting beyond email sign-in, and no email is sent.
+
+## Auth errors
+
+`@neondatabase/auth` 0.6 throws an `AuthApiError` (with `status`, `code` and `message`) for any non-2xx answer from
+Neon instead of returning `{ error }`. Every helper in `src/lib/authClient.ts` goes through `call()`, which turns both
+shapes into an `AuthResult`, so a page only checks `result.ok`. The SDK also renames Better Auth's codes before
+throwing (`INVALID_EMAIL_OR_PASSWORD` becomes `invalid_credentials`, for example), so `ERROR_MESSAGES` lists both.
+Call the SDK through `call()` in any new helper; a direct `await authClient...` lets a wrong password escape as an
+unhandled rejection and the form shows nothing.
+
 ## Password reset (forgot password)
 
 Neon Auth sends the reset email, so the app has no mail code and no email provider credentials. Neon's

@@ -135,7 +135,7 @@ npm run build
 
 - **Deleting Items:** Delete an item from its details page, remove an expired item straight from its card, or remove several at once on the Remove Items screen.
 
-- **Profile:** See your account, change your display name, reset your password by email, and report a bug.
+- **Profile:** See your account, change your display name, change your password (or reset it by email if you've forgotten it), and report a bug.
 
 ### Known Limitations
 
