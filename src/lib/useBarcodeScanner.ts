@@ -39,6 +39,22 @@ export const SCANS_PER_SECOND = 15
 // Quagga can misread a single frame, so a code must be read this many times in a row.
 const REQUIRED_MATCHES = 2
 
+// Quagga scores how far each decoded digit's bars were from a perfect match (0 is exact). A read
+// whose median digit is worse than this is usually a wrong number that still passed the check
+// digit, so it is dropped (Quagga README, "Handling false positives"; quaggaJS issue #237).
+export const MAX_MEDIAN_DIGIT_ERROR = 0.1
+
+// The median error of a read's digits, or 0 when Quagga gave no per-digit scores.
+export function medianDigitError(result: QuaggaJSResultObject): number {
+  const errors = (result.codeResult.decodedCodes ?? [])
+    .map((digit) => digit.error)
+    .filter((error): error is number => typeof error === 'number')
+    .sort((a, b) => a - b)
+  if (errors.length === 0) return 0
+  const middle = Math.floor(errors.length / 2)
+  return errors.length % 2 ? errors[middle] : (errors[middle - 1] + errors[middle]) / 2
+}
+
 // How long a single read keeps the "barcode found" hint up while waiting for a confirming one.
 const FOUND_HOLD_MS = 800
 
@@ -206,6 +222,8 @@ export function useBarcodeScanner(targetRef: RefObject<HTMLElement | null>, enab
     const onDetected = (result: QuaggaJSResultObject) => {
       const code = result.codeResult.code
       if (!active || !code) return
+      // An unsure read neither counts toward a match nor breaks a run of good ones.
+      if (medianDigitError(result) > MAX_MEDIAN_DIGIT_ERROR) return
 
       matches = code === lastCode ? matches + 1 : 1
       lastCode = code

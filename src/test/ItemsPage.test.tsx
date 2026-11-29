@@ -60,6 +60,32 @@ describe('ItemsPage', () => {
     expect(tone('Tomatoes')).toContain('green')
   })
 
+  it('filters Expiring Soon to the amber items and Expired to the red ones', async () => {
+    const day = (bestBefore: string, id: number, name: string) => ({ ...ITEMS[0], id, name, bestBefore })
+    vi.mocked(apiFetch).mockResolvedValue({
+      items: [
+        day('2026-10-25', 1, 'Yesterday Bread'),
+        day('2026-10-26', 2, 'Today Yogurt'),
+        day('2026-10-29', 3, 'Three Days Cream'),
+        day('2026-10-30', 4, 'Four Days Butter'),
+        day('2026-11-02', 5, 'Week Out Cheese'),
+      ],
+    })
+    renderItems()
+    await screen.findAllByRole('listitem')
+    const shown = () => screen.getAllByRole('listitem').map((item) => item.textContent)
+    const view = async (option: string) => {
+      await userEvent.click(screen.getByRole('button', { name: /^(All Items|Expired|Expiring Soon|Sort|Expiry|Name|Recently|Oldest)/ }))
+      await userEvent.click(screen.getByText(option, { selector: 'li' }))
+    }
+
+    await view('Expiring Soon')
+    expect(shown()).toEqual([expect.stringContaining('Today Yogurt'), expect.stringContaining('Three Days Cream')])
+
+    await view('Expired')
+    expect(shown()).toEqual([expect.stringContaining('Yesterday Bread')])
+  })
+
   it('says when an item expired and when the others expire', async () => {
     vi.mocked(apiFetch).mockResolvedValue({ items: ITEMS })
     renderItems()
