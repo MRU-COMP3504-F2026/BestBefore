@@ -1,23 +1,22 @@
-# Communication Channel
+# BestBefore
 
-Discord Server : [Discord Server Invite Link](https://discord.gg/Um6jbRySf)
+**A food expiry tracker that helps you use groceries before they go bad.**
 
+[Live App](https://best-before-ten.vercel.app/) · [User Guide](docs/user-guide.md) · [Developer Guide](docs/developer-guide.md) · [GitHub Project](https://github.com/orgs/MRU-COMP3504-F2026/projects/1/views/1) · [Shared Google Folder](https://drive.google.com/drive/folders/1YLpEIZINHW01mx4GEqY0jmETjuSrf7c4?usp=sharing) · [Discord](https://discord.gg/Um6jbRySf)
 
-# Shared Google Folder
+BestBefore is a progressive web app (PWA) that runs in your browser or from your phone's home screen. Scan a product's barcode, type the barcode in, or snap a photo with AI Vision, and BestBefore fills in the item and suggests a best-before date from the USDA FoodKeeper guide. Your inventory is colour coded so you can see at a glance what is fresh, what is expiring soon and what has expired.
 
-Google Folder : [Shared Google Folder link](https://drive.google.com/drive/folders/1YLpEIZINHW01mx4GEqY0jmETjuSrf7c4?usp=sharing)
+Built for COMP 3504 at Mount Royal University (Fall 2026) by:
 
-# Project Members
+| Team Member | GitHub |
+| :---- | :---- |
+| Brian Nguyen | [@telga](https://github.com/telga) |
+| Daniel Eliezer | [@DanielE421](https://github.com/DanielE421) |
+| Lihini Herath | [@lhera155](https://github.com/lhera155) |
+| Fara Omidiji | [@Fara26](https://github.com/Fara26) |
+| Armandeep Grewal | [@agrew242](https://github.com/agrew242) |
 
-- Brian Nguyen
-- Daniel Eliezer
-- Lihini Herath
-- Fara Omidiji
-- Armandeep Grewal
-
-# GitHub Projects
-
-GitHub Project Link: [BestBefore Project](https://github.com/orgs/MRU-COMP3504-F2026/projects/1/views/1?visibleFields=%5B%22Linked+pull+requests%22%2C%22Title%22%2C%22Assignees%22%2C%22Status%22%2C%22Sub-issues+progress%22%2C415268482%2C415268484%2C420712700%2C420713548%5D)
+**Contents:** [Release Information](#release-information) · [Getting Started](#getting-started-clone-build-test-run) · [Features](#beta-features) · [Known Limitations](#known-limitations)
 
 # Release Information
 
