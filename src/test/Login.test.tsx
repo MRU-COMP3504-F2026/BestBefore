@@ -1,10 +1,35 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import RequireAuth from '../components/RequireAuth'
 import Login from '../pages/Login'
 import { signIn } from '../lib/authClient'
 
-vi.mock('../lib/authClient', () => ({ signIn: vi.fn() }))
+// A small stand-in for Neon Auth's session store: signing in only reports success, and the
+// session shows up a moment later, as in the real SDK.
+const auth = vi.hoisted(() => {
+  let session: { user: { id: string } } | null = null
+  const listeners = new Set<() => void>()
+  return {
+    get: () => session,
+    set(next: typeof session) {
+      session = next
+      listeners.forEach((listener) => listener())
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+})
+
+vi.mock('../lib/authClient', async () => {
+  const { useSyncExternalStore } = await import('react')
+  return {
+    signIn: vi.fn(),
+    useAuthSession: () => ({ data: useSyncExternalStore(auth.subscribe, auth.get), isPending: false }),
+  }
+})
 
 const INVALID_EMAIL = 'wrong@example.com'
 
@@ -13,8 +38,22 @@ function renderLogin(initialEntry: string | { pathname: string; state: unknown }
     <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/" element={<p>Home</p>} />
-        <Route path="/items" element={<p>Items</p>} />
+        <Route
+          path="/"
+          element={
+            <RequireAuth>
+              <p>Home</p>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/items"
+          element={
+            <RequireAuth>
+              <p>Items</p>
+            </RequireAuth>
+          }
+        />
       </Routes>
     </MemoryRouter>,
   )
@@ -25,11 +64,13 @@ describe('Login', () => {
     vi.mocked(signIn).mockReset()
     vi.mocked(signIn).mockImplementation(async (email) => {
       await new Promise((resolve) => setTimeout(resolve, 50))
-      return email === INVALID_EMAIL
-        ? { ok: false, error: 'Invalid email or password' }
-        : { ok: true }
+      if (email === INVALID_EMAIL) return { ok: false, error: 'Invalid email or password' }
+      setTimeout(() => auth.set({ user: { id: 'u1' } }), 30)
+      return { ok: true }
     })
   })
+
+  afterEach(() => auth.set(null))
 
   it('shows inline errors when submitted empty', async () => {
     renderLogin()
@@ -71,6 +112,24 @@ describe('Login', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
 
     expect(await screen.findByText('Items')).toBeInTheDocument()
+  })
+
+  it('opens home, not a blank login form, when the session arrives after sign-in returns', async () => {
+    renderLogin()
+
+    await userEvent.type(screen.getByLabelText('Email'), 'you@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'password123')
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByText('Home')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
+  })
+
+  it('sends someone who is already signed in straight on', () => {
+    auth.set({ user: { id: 'u1' } })
+    renderLogin({ pathname: '/login', state: { from: '/items' } })
+
+    expect(screen.getByText('Items')).toBeInTheDocument()
   })
 
   it('shows the auth error response', async () => {
