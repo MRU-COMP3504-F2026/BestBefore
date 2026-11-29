@@ -41,48 +41,74 @@
   padding: 0;
 }
 
+.items-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-1);
+}
+
 .custom-dropdown-container {
+  position: relative;
+  z-index: 50;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  margin-bottom: 16px;
-  position: relative;
-  z-index: 50; 
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .filter-label {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: #666; 
+  padding-right: var(--space-2);
+  border-right: 1px solid var(--color-divider);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--color-text-muted);
 }
 
+/* A pill in the card style, so it reads as a control for the list rather than a page action. */
 .dropdown-toggle {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  min-width: 160px;
-  padding: 10px 16px;
-  background-color: white !important;
-  border: 1px solid #d1d5db !important;
-  border-radius: 8px !important;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: #374151 !important;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
-  transition: all 0.2s ease;
-}
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 
-.dropdown-toggle:hover {
-  border-color: #2c5e3b !important; 
+  &:hover {
+    border-color: var(--color-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: var(--focus-ring);
+  }
+
+  &[aria-expanded='true'] {
+    border-color: var(--color-primary);
+  }
 }
 
 .chevron {
-  font-size: 0.7rem;
-  color: #6b7280;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
   transition: transform 0.2s ease;
-  margin-left: 10px;
 }
 
 .chevron.open {
@@ -92,49 +118,97 @@
 .dropdown-menu {
   position: absolute;
   top: 100%;
-  left: 70px;
-  margin-top: 6px;
-  background-color: white !important;
-  border: 1px solid #d1d5db !important;
-  border-radius: 8px !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2) !important;
+  left: 0;
+  min-width: 200px;
+  margin: 6px 0 0;
+  padding: 6px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
   list-style: none;
-  padding: 6px 0;
-  min-width: 160px;
-  z-index: 100;
-}
 
-.dropdown-menu li {
-  padding: 10px 16px;
-  font-size: 0.95rem;
-  color: #374151;
-  cursor: pointer;
-  transition: background-color 0.1s ease;
-}
+  button {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    color: var(--color-text);
+    cursor: pointer;
 
-.dropdown-menu li:hover {
-  background-color: #f3f4f6;
-}
+    &:hover {
+      background: var(--color-surface-muted);
+    }
 
-.dropdown-menu li.active {
-  background-color: #e5f0e8; 
-  color: #2c5e3b; 
-  font-weight: 600;
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: -2px;
+    }
+
+    &.active {
+      background: var(--color-primary-light);
+      font-weight: 650;
+      color: var(--color-primary-dark);
+    }
+  }
 }
 
 .dropdown-header {
-  padding: 8px 16px 4px;
-  font-size: 0.75rem;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font-size: 12px;
   font-weight: 700;
-  text-transform: uppercase;
-  color: #9ca3af;
   letter-spacing: 0.05em;
-  cursor: default !important;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .dropdown-divider {
   height: 1px;
-  background-color: #e5e7eb;
-  margin: 6px 0;
-  padding: 0 !important;
+  margin: 6px var(--space-2);
+  background: var(--color-divider);
+}
+
+/* Bulk removal is destructive, so it takes the danger colour of the expired cards' Remove, and a
+   quieter outline than Add Item, so the two can't be mistaken for each other. */
+.items-remove {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 45%, transparent);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--color-danger);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    border-color: var(--color-danger);
+    background: var(--color-danger-light);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }

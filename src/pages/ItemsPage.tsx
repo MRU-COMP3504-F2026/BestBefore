@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
 import InventoryList from '../components/InventoryList'
 import PageHeader from '../components/PageHeader'
-import { PlusIcon } from '../components/icons'
+import { ChevronDownIcon, PlusIcon, TrashIcon } from '../components/icons'
 import { expiryTone, useInventory } from '../lib/inventoryApi'
 import '../styles/ItemsPage.css'
 
@@ -74,6 +74,19 @@ export default function ItemsPage() {
     }
   }
 
+  const filters = [
+    { value: 'All', label: 'All Items' },
+    { value: 'Expired', label: 'Expired' },
+    { value: 'Expiring-Soon', label: 'Expiring Soon' },
+  ] as const
+  const sorts = [
+    { value: 'expiry-asc', label: 'Expiry (Soonest)' },
+    { value: 'expiry-desc', label: 'Expiry (Latest)' },
+    { value: 'alpha', label: 'Name (A-Z)' },
+    { value: 'newest', label: 'Recently Added' },
+    { value: 'oldest', label: 'Oldest Added' },
+  ] as const
+
   return (
     <div className="items">
       <PageHeader title="My Items" />
@@ -82,34 +95,75 @@ export default function ItemsPage() {
         Add Item
       </Button>
 
-      <Button variant="secondary" onClick={() => navigate('/items/remove')}>
-        Remove Items
-      </Button>
+      {/* List controls: how the list is shown, and the one way to clear several items. */}
+      <div className="items-toolbar">
+        <div className="custom-dropdown-container" ref={dropdownRef}>
+          <button
+            type="button"
+            id="items-view-label"
+            className="dropdown-toggle"
+            aria-haspopup="menu"
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            <span className="filter-label" aria-hidden="true">
+              View
+            </span>
+            {getDropdownLabel()}
+            <ChevronDownIcon className={`chevron ${isOpen ? 'open' : ''}`} />
+          </button>
 
-      <div className="custom-dropdown-container" ref={dropdownRef}>
-        <span className="filter-label">View:</span>
-        <button className="dropdown-toggle" onClick={() => setIsOpen(!isOpen)}>
-          {getDropdownLabel()}
-          <span className={`chevron ${isOpen ? 'open' : ''}`}>▼</span>
+          {isOpen && (
+            <ul className="dropdown-menu" role="menu" aria-labelledby="items-view-label">
+              <li className="dropdown-header" role="presentation">Filter</li>
+              {filters.map((filter) => (
+                <li key={filter.value} role="none">
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={activeFilter === filter.value}
+                    className={activeFilter === filter.value ? 'active' : ''}
+                    onClick={() => {
+                      setActiveFilter(filter.value)
+                      setIsOpen(false)
+                    }}
+                  >
+                    {filter.label}
+                  </button>
+                </li>
+              ))}
+
+              <li className="dropdown-divider" role="separator"></li>
+
+              <li className="dropdown-header" role="presentation">Sort By</li>
+              {sorts.map((sort) => {
+                const checked = sortOption === sort.value && activeFilter === 'All'
+                return (
+                  <li key={sort.value} role="none">
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={checked}
+                      className={checked ? 'active' : ''}
+                      onClick={() => {
+                        setSortOption(sort.value)
+                        setActiveFilter('All')
+                        setIsOpen(false)
+                      }}
+                    >
+                      {sort.label}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+
+        <button type="button" className="items-remove" onClick={() => navigate('/items/remove')}>
+          <TrashIcon />
+          Remove Items
         </button>
-
-        {isOpen && (
-          <ul className="dropdown-menu">
-            <li className="dropdown-header">Filter</li>
-            <li className={activeFilter === 'All' ? 'active' : ''} onClick={() => { setActiveFilter('All'); setIsOpen(false); }}>All Items</li>
-            <li className={activeFilter === 'Expired' ? 'active' : ''} onClick={() => { setActiveFilter('Expired'); setIsOpen(false); }}>Expired</li>
-            <li className={activeFilter === 'Expiring-Soon' ? 'active' : ''} onClick={() => { setActiveFilter('Expiring-Soon'); setIsOpen(false); }}>Expiring Soon</li>
-            
-            <li className="dropdown-divider"></li>
-            
-            <li className="dropdown-header">Sort By</li>
-            <li className={sortOption === 'expiry-asc' && activeFilter === 'All' ? 'active' : ''} onClick={() => { setSortOption('expiry-asc'); setActiveFilter('All'); setIsOpen(false); }}>Expiry (Soonest)</li>
-            <li className={sortOption === 'expiry-desc' && activeFilter === 'All' ? 'active' : ''} onClick={() => { setSortOption('expiry-desc'); setActiveFilter('All'); setIsOpen(false); }}>Expiry (Latest)</li>
-            <li className={sortOption === 'alpha' && activeFilter === 'All' ? 'active' : ''} onClick={() => { setSortOption('alpha'); setActiveFilter('All'); setIsOpen(false); }}>Name (A-Z)</li>
-            <li className={sortOption === 'newest' && activeFilter === 'All' ? 'active' : ''} onClick={() => { setSortOption('newest'); setActiveFilter('All'); setIsOpen(false); }}>Recently Added</li>
-            <li className={sortOption === 'oldest' && activeFilter === 'All' ? 'active' : ''} onClick={() => { setSortOption('oldest'); setActiveFilter('All'); setIsOpen(false); }}>Oldest Added</li>
-          </ul>
-        )}
       </div>
 
       <InventoryList

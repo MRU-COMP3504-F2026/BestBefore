@@ -75,8 +75,8 @@ describe('ItemsPage', () => {
     await screen.findAllByRole('listitem')
     const shown = () => screen.getAllByRole('listitem').map((item) => item.textContent)
     const view = async (option: string) => {
-      await userEvent.click(screen.getByRole('button', { name: /^(All Items|Expired|Expiring Soon|Sort|Expiry|Name|Recently|Oldest)/ }))
-      await userEvent.click(screen.getByText(option, { selector: 'li' }))
+      await userEvent.click(screen.getByRole('button', { expanded: false, name: /^(All Items|Expired|Expiring Soon|Expiry|Name|Recently|Oldest)/ }))
+      await userEvent.click(screen.getByRole('menuitemradio', { name: option }))
     }
 
     await view('Expiring Soon')
@@ -143,6 +143,23 @@ describe('ItemsPage', () => {
 
     expect(await screen.findByText(/No items yet/)).toBeInTheDocument()
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+  })
+
+  it('marks the current view in the View menu and closes it after a choice', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ items: ITEMS })
+    renderItems()
+    await screen.findAllByRole('listitem')
+
+    const toggle = screen.getByRole('button', { name: 'Expiry (Soonest)' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('menuitemradio', { name: 'Expiry (Soonest)' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('menuitemradio', { name: 'Expired' })).toHaveAttribute('aria-checked', 'false')
+
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Name (A-Z)' }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Name (A-Z)' })).toBeInTheDocument()
   })
 
   it('opens the scanner from Add Item, not the manual entry form', async () => {
