@@ -1,10 +1,35 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import RequireAuth from '../components/RequireAuth'
 import Register from '../pages/Register'
 import { signUp } from '../lib/authClient'
 
-vi.mock('../lib/authClient', () => ({ signUp: vi.fn() }))
+// A small stand-in for Neon Auth's session store: signing in only reports success, and the
+// session shows up a moment later, as in the real SDK.
+const auth = vi.hoisted(() => {
+  let session: { user: { id: string } } | null = null
+  const listeners = new Set<() => void>()
+  return {
+    get: () => session,
+    set(next: typeof session) {
+      session = next
+      listeners.forEach((listener) => listener())
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+})
+
+vi.mock('../lib/authClient', async () => {
+  const { useSyncExternalStore } = await import('react')
+  return {
+    signUp: vi.fn(),
+    useAuthSession: () => ({ data: useSyncExternalStore(auth.subscribe, auth.get), isPending: false }),
+  }
+})
 
 const TAKEN_EMAIL = 'taken@example.com'
 
@@ -13,7 +38,14 @@ function renderRegister() {
     <MemoryRouter initialEntries={['/register']}>
       <Routes>
         <Route path="/register" element={<Register />} />
-        <Route path="/" element={<p>Home</p>} />
+        <Route
+          path="/"
+          element={
+            <RequireAuth>
+              <p>Home</p>
+            </RequireAuth>
+          }
+        />
       </Routes>
     </MemoryRouter>,
   )
@@ -31,11 +63,13 @@ describe('Register', () => {
     vi.mocked(signUp).mockReset()
     vi.mocked(signUp).mockImplementation(async (email) => {
       await new Promise((resolve) => setTimeout(resolve, 50))
-      return email === TAKEN_EMAIL
-        ? { ok: false, error: 'An account with this email already exists' }
-        : { ok: true }
+      if (email === TAKEN_EMAIL) return { ok: false, error: 'An account with this email already exists' }
+      setTimeout(() => auth.set({ user: { id: 'u1' } }), 30)
+      return { ok: true }
     })
   })
+
+  afterEach(() => auth.set(null))
 
   it('shows inline errors when submitted empty', async () => {
     renderRegister()
