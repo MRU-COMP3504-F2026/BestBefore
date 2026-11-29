@@ -4,20 +4,11 @@ import Button from '../components/Button'
 import InventoryList from '../components/InventoryList'
 import PageHeader from '../components/PageHeader'
 import { PlusIcon } from '../components/icons'
-import { useInventory } from '../lib/inventoryApi'
+import { expiryTone, useInventory } from '../lib/inventoryApi'
 import '../styles/ItemsPage.css'
 
-function getExpiryState(bestBefore: string): 'Expired' | 'Expiring-Soon' | 'Fresh' {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const expiryDate = new Date(bestBefore);
-  expiryDate.setHours(0, 0, 0, 0);
-  if (expiryDate < today) return 'Expired';
-  const diffTime = expiryDate.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  if (diffDays <= 7) return 'Expiring-Soon';
-  return 'Fresh';
-}
+// The filters match the card colours: red is expired, amber is expiring soon.
+const FILTER_TONE = { Expired: 'red', 'Expiring-Soon': 'amber' } as const
 
 export default function ItemsPage() {
   const navigate = useNavigate()
@@ -48,7 +39,7 @@ export default function ItemsPage() {
   if (data) {
     processedData = data.filter((item) => {
       if (activeFilter === 'All') return true;
-      return getExpiryState(item.bestBefore) === activeFilter;
+      return expiryTone(item.bestBefore) === FILTER_TONE[activeFilter];
     });
 
     // sort
