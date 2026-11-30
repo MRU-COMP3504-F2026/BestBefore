@@ -16,6 +16,9 @@ Built for COMP 3504 at Mount Royal University (Fall 2026) by:
 | Fara Omidiji | [@Fara26](https://github.com/Fara26) |
 | Armandeep Grewal | [@agrew242](https://github.com/agrew242) |
 
+> [!WARNING]
+> **Logging in does not work on iPhone or iPad (iOS / iPadOS), in any browser or as the home-screen app (PWA).** A correct email and password are accepted, but you stay on the log-in screen. **Works:** Android browser, the Android home-screen app (PWA) and desktop browsers. Use one of those until this is fixed. Tracked in [#222](https://github.com/MRU-COMP3504-F2026/BestBefore/issues/222); see [Known Limitations](#known-limitations).
+
 **Contents:** [Release Information](#release-information) · [Getting Started](#getting-started-clone-build-test-run) · [Features](#features) · [Known Limitations](#known-limitations)
 
 # Release Information
@@ -138,6 +141,10 @@ npm run build
 - **Profile:** See your account, change your display name, change your password (or reset it by email if you've forgotten it), and report a bug.
 
 ### Known Limitations
+
+- **Can't log in on iPhone or iPad** ([#222](https://github.com/MRU-COMP3504-F2026/BestBefore/issues/222)), in any browser (Safari, Chrome) or as the home-screen app (PWA). iOS does not keep Neon Auth's session cookie, because Neon Auth runs on a different domain from the app. The log-in request succeeds, but the session is lost straight away, so the app returns to the log-in screen. Android (browser and PWA) and desktop browsers work. Use one of those until this is fixed.
+  - **Main blocker:** [neondatabase/neon#12934](https://github.com/neondatabase/neon/issues/12934), the same bug in Neon Auth, still open upstream. Neon Auth only reads its session cookie, so it cannot be worked around from the browser side.
+  - **Possible fix, not merged or reviewed:** [sali5610/li#295](https://github.com/sali5610/li/issues/295) runs authentication through a first-party (same-domain) proxy so iOS keeps the cookie. It has not been reviewed or merged, and nothing from it is in BestBefore yet.
 
 - AI features need `GEMINI_API_KEY`. They are rate limited per user and use paid Gemini quota.
 
