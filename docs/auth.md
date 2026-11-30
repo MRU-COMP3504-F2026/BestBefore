@@ -30,7 +30,7 @@ extra request to Neon per `apiFetch` call to get a token; add caching in `getApi
 
 Neon Auth owns its tables in the `neon_auth` schema (users, sessions, accounts). Do not migrate them.
 `drizzle.config.ts` sets `schemaFilter: ["public"]` so drizzle-kit ignores `neon_auth`.
-App tables (households, inventory) live in `public` (`server/src/db/schema.ts`) and should reference users
+App tables (inventory items, the shared product catalog and sign-up attempts) live in `public` (`server/src/db/schema.ts`) and should reference users
 by `neon_auth.user.id` only.
 
 ## Environment variables

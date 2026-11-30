@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { ApiError, apiFetch } from './api'
-import { getApiToken } from './authClient'
+import { ApiError, apiFetch, authFetch } from './api'
 
 // AI Vision (Beta): one photo in, at most one food out. Mirrors server/src/food/foodSchema.ts.
 const identificationSchema = z.discriminatedUnion('identified', [
@@ -31,7 +30,6 @@ export class FoodIdentifyError extends Error {}
 
 // Sends a single photo to the backend, which asks Gemini. Never retries.
 export async function identifyFood(image: Blob, signal?: AbortSignal): Promise<FoodIdentification> {
-  const token = await getApiToken()
   const timeout = new AbortController()
   const timer = setTimeout(() => timeout.abort(), IDENTIFY_TIMEOUT_MS)
   const onAbort = () => timeout.abort()
@@ -39,12 +37,9 @@ export async function identifyFood(image: Blob, signal?: AbortSignal): Promise<F
 
   let response: Response
   try {
-    response = await fetch('/api/food/identify', {
+    response = await authFetch('/food/identify', {
       method: 'POST',
-      headers: {
-        'Content-Type': image.type,
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: { 'Content-Type': image.type },
       body: image,
       signal: timeout.signal,
     })
