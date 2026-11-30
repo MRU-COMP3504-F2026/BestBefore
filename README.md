@@ -16,15 +16,15 @@ Built for COMP 3504 at Mount Royal University (Fall 2026) by:
 | Fara Omidiji | [@Fara26](https://github.com/Fara26) |
 | Armandeep Grewal | [@agrew242](https://github.com/agrew242) |
 
-**Contents:** [Release Information](#release-information) · [Getting Started](#getting-started-clone-build-test-run) · [Features](#beta-features) · [Known Limitations](#known-limitations)
+**Contents:** [Release Information](#release-information) · [Getting Started](#getting-started-clone-build-test-run) · [Features](#features) · [Known Limitations](#known-limitations)
 
 # Release Information
 
-**Current Release:** `v1.0.0-beta`  
-**Release Type:** Beta  
+**Current Release:** `v1.0.0`  
+**Release Type:** Final  
 **Live Application:** https://best-before-ten.vercel.app/
 
-This release contains the beta version of BestBefore, including its core grocery inventory management features, barcode scanning, AI Vision, best-before date suggestions, and user authentication.
+This release contains the final version of BestBefore, including its core grocery inventory management features, barcode scanning, AI Vision, best-before date suggestions, and user authentication.
 
 The release also includes the project's user and developer documentation, covering application usage, local setup, testing, building, and known limitations.
 
@@ -35,13 +35,13 @@ The release also includes the project's user and developer documentation, coveri
 
 ## Git Tag
 
-This release is identified by the annotated Git tag `v1.0.0-beta`.
+This release is identified by the annotated Git tag `v1.0.0`.
 
 To check out the tagged release after cloning the repository:
 
 ```bash
 git fetch --tags
-git checkout v1.0.0-beta
+git checkout v1.0.0
 ```
 
 The tag identifies the specific repository commit containing the application source code and release documentation.
@@ -119,7 +119,7 @@ npm run build
 
 `npm run build` builds the client into `dist/` and compiles the server with `server/tsconfig.json`.
 
-# Beta Features
+# Features
 
 - **Accounts:** Register, log in and log out through Neon Auth. Every inventory route needs a signed-in user, and each user sees only their own items (auth environment flag true uses a test dev user without needed log in).
 
