@@ -145,5 +145,5 @@ Vercel configuration is in `vercel.json`, with the API exported by `api/index.ts
 ### Cutting a release
 
 1. Merge the release work into `dev`, then open a PR from `dev` into `main` and merge it once CI passes.
-2. Set the version in `package.json` and `package-lock.json` with `npm version <version> --no-git-tag-version` (the current release is `1.0.0-beta`), and update the Release Information section of the README to match.
+2. Set the version in `package.json` and `package-lock.json` with `npm version <version> --no-git-tag-version` (the current release is `1.0.0`), and update the Release Information section of the README to match.
 3. Tag the merged `main` commit with an annotated tag and push it: `git tag -a v<version> -m "BestBefore v<version>"`, then `git push origin v<version>`.
