@@ -24,7 +24,7 @@ On **Android (Chrome)**: tap the ⋮ menu in the top-right corner, tap Install a
 
 On **iPhone / iPad (Safari)**: tap the Share button (the square with an arrow), scroll down and tap Add to Home Screen, then tap Add. A BestBefore icon appears on your home screen.
 
-> ⚠️ **iPhone / iPad: log-in does not work in the home-screen app yet.** Open BestBefore in Safari or Chrome to log in and use it. See Known Bugs below.
+> ⚠️ **iPhone / iPad: log-in does not work yet, in any browser or from the home screen.** Use BestBefore on an Android phone (browser or home-screen app) or a computer's browser instead. See Known Bugs below.
 
 ## **How to run the software**
 
@@ -204,7 +204,7 @@ If you run into a problem that is not listed here, please report it using **Prof
 
 | Bug | What you might notice | Workaround / Status |
 | :---- | :---- | :---- |
-| **Can't log in from the iPhone / iPad home-screen app** [#222](https://github.com/MRU-COMP3504-F2026/BestBefore/issues/222) | In the BestBefore app added to your iPhone or iPad home screen, a correct email and password don't log you in. Tapping Log in does nothing and you stay on the log-in screen. A wrong password still shows an error. Android, desktop and the iPhone browser work normally. | **Workaround:** open BestBefore in Safari or Chrome on your iPhone or iPad and log in there. **Status:** blocked on Neon Auth, the sign-in service BestBefore uses ([neondatabase/neon#12934](https://github.com/neondatabase/neon/issues/12934)). A possible fix, [sali5610/li#295](https://github.com/sali5610/li/issues/295), has not been reviewed or merged yet. |
+| **Can't log in on iPhone or iPad** [#222](https://github.com/MRU-COMP3504-F2026/BestBefore/issues/222) | On an iPhone or iPad, a correct email and password don't log you in, in Safari, Chrome or the app added to your home screen. Tapping Log in does nothing and you stay on the log-in screen. A wrong password still shows an error. | **Works:** Android browser, the Android home-screen app and desktop browsers (Chrome, Safari on a Mac). **Workaround:** use BestBefore on one of those. **Status:** blocked on Neon Auth, the sign-in service BestBefore uses ([neondatabase/neon#12934](https://github.com/neondatabase/neon/issues/12934)). A possible fix, [sali5610/li#295](https://github.com/sali5610/li/issues/295), has not been reviewed or merged yet. |
 
 Other reported bugs and their status are on the [GitHub issue tracker](https://github.com/MRU-COMP3504-F2026/BestBefore/issues).
 
