@@ -55,6 +55,18 @@ npm run dev
 
 This starts Vite and the Express API together. To run them separately, use `npm run dev:client` and `npm run dev:server` in separate terminals. The API defaults to port 3000, and Vite proxies `/api` to `localhost:3000`. If changing `PORT`, update the proxy target accordingly.
 
+### Known issue: log-in in the installed iPhone / iPad app
+
+Log-in fails in BestBefore when it is added to an iPhone or iPad home screen ([#222](https://github.com/MRU-COMP3504-F2026/BestBefore/issues/222)). The browser on iOS, Android and desktop all work. The browser calls Neon Auth on its own domain (`VITE_NEON_AUTH_URL`), and Neon Auth keeps the session in an httpOnly cookie on that domain. iOS does not keep that cross-domain cookie for installed web apps, so `sign-in/email` returns 200 but the next `get-session` returns `null` and `RequireAuth` sends the user back to `/login`. This is Neon Auth's open bug [neondatabase/neon#12934](https://github.com/neondatabase/neon/issues/12934), the main blocker.
+
+There is no fix inside the client. Tested against Neon Auth: `get-session` ignores the session token, the cookie value and the JWT when they are sent as `Authorization: Bearer`, so storing the token in `localStorage` (the approach in Neon's open PR [neondatabase/neon-js#225](https://github.com/neondatabase/neon-js/pull/225)) does not work.
+
+**Possible fix: a same-origin auth proxy.** Serve Neon Auth through our own API, for example an `/api/auth/*` route in Express, and point the client at it instead of the Neon URL. The session cookie is then set on the app's own domain, which iOS keeps. `@neondatabase/auth/server` already provides `handleAuthProxyRequest`, which forwards the request and rewrites the cookies (drops `Partitioned`, sets `SameSite=Lax`). [sali5610/li#295](https://github.com/sali5610/li/issues/295) takes this approach with a first-party auth proxy; it is a possible fix only, not reviewed or merged, and nothing from it is in BestBefore. Before building it, account for:
+
+- **Rate limits.** Neon Auth rate-limits by client IP and ignored `X-Forwarded-For`, `X-Real-IP`, `Forwarded` and similar headers in testing, so every proxied request would count against the server's IP (sign-in allows about 9 attempts per 10 seconds per IP). Proxying only the installed app keeps browsers on the direct path.
+- **Sign-up limits.** The `user.before_create` webhook limits sign-ups per IP and would see the server's IP for proxied sign-ups. The webhook is off for now; if it is turned back on, the limit has to move into the proxy, which sees the real client IP.
+- **Testing.** Desktop browsers keep the cross-domain cookie, so the bug only shows on a real iPhone or iPad with the app added to the home screen, for example on a Vercel preview.
+
 ## Build both components
 
 ```sh
