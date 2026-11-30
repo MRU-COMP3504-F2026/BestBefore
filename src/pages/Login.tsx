@@ -7,11 +7,11 @@ import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 import Logo from '../components/Logo'
 import TextField from '../components/TextField'
-import { signIn } from '../lib/authClient'
+import { signIn, useAuthSession } from '../lib/authClient'
 import { errorReveal } from '../lib/motion'
 import '../styles/Auth.css'
 
@@ -27,7 +27,7 @@ export default function Login() {
     document.title = 'BestBefore | Log In'
   }, [])
 
-  const navigate = useNavigate()
+  const { data: session } = useAuthSession()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
   const [formError, setFormError] = useState<string | null>(null)
@@ -40,12 +40,12 @@ export default function Login() {
   const onSubmit = async (values: LoginValues) => {
     setFormError(null)
     const result = await signIn(values.email, values.password)
-    if (result.ok) {
-      navigate(from, { replace: true })
-    } else {
-      setFormError(result.error)
-    }
+    if (!result.ok) setFormError(result.error)
   }
+
+  // Leave once the session store has the new session, not as soon as sign-in returns: navigating
+  // earlier reaches RequireAuth while it still sees no session, and it sends the user back here.
+  if (session) return <Navigate to={from} replace />
 
   return (
     <main className="auth">
@@ -72,11 +72,6 @@ export default function Login() {
           autoComplete="current-password"
           disabled={isSubmitting}
           error={errors.password?.message}
-          labelAction={
-            <Link to="/forgot-password" className="auth-link auth-link-small">
-              Forgot password?
-            </Link>
-          }
           {...register('password')}
         />
 
@@ -90,6 +85,12 @@ export default function Login() {
           {isSubmitting ? 'Logging in…' : 'Log in'}
         </button>
       </form>
+
+      <p className="auth-forgot">
+        <Link to="/forgot-password" className="auth-link">
+          Forgot password?
+        </Link>
+      </p>
 
       <div className="auth-divider">
         <span>or</span>

@@ -2,11 +2,12 @@
 // We use fake versions of the login token and fetch, so no real server or login is needed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiFetch } from '../lib/api'
-import { getApiToken } from '../lib/authClient'
+import { getApiToken, signOut } from '../lib/authClient'
 
 // Fake login token. Each test picks what it returns.
 vi.mock('../lib/authClient', () => ({
   getApiToken: vi.fn(),
+  signOut: vi.fn(async () => ({ ok: true })),
 }))
 
 const mockedGetApiToken = vi.mocked(getApiToken)
@@ -88,6 +89,24 @@ describe('apiFetch', () => {
     fetchMock.mockResolvedValue(jsonResponse({ error: 'nope' }, 401))
 
     await expect(apiFetch('/inventory')).rejects.toThrow('API request failed: 401')
+  })
+
+  // Rejected session (expired, or the password was changed elsewhere): sign out so RequireAuth
+  // sends the user to log in, instead of the page showing an error it can't get past.
+  it('signs out when the server rejects the session', async () => {
+    mockedGetApiToken.mockResolvedValue('expired-token')
+    fetchMock.mockResolvedValue(jsonResponse({ error: 'Unauthorized' }, 401))
+
+    await expect(apiFetch('/inventory')).rejects.toMatchObject({ status: 401 })
+    expect(signOut).toHaveBeenCalledOnce()
+  })
+
+  it('stays signed in for other errors', async () => {
+    mockedGetApiToken.mockResolvedValue('test-token')
+    fetchMock.mockResolvedValue(jsonResponse({ error: 'nope' }, 403))
+
+    await expect(apiFetch('/inventory')).rejects.toMatchObject({ status: 403 })
+    expect(signOut).not.toHaveBeenCalled()
   })
 
   it('keeps the status and the server message on the error', async () => {

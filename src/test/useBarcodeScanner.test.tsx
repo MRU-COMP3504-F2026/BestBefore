@@ -2,6 +2,8 @@ import { StrictMode, type ReactNode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { QuaggaJSResultObject } from '@ericblade/quagga2'
 import {
+  MAX_MEDIAN_DIGIT_ERROR,
+  medianDigitError,
   SCANS_PER_SECOND,
   STRUGGLING_AFTER_MS,
   TIMEOUT_AFTER_MS,
@@ -39,15 +41,33 @@ function renderScanner(options: { strict?: boolean } = {}) {
   return { ref, ...renderHook(() => useBarcodeScanner(ref), { wrapper }) }
 }
 
-// Feeds a decoded frame to the most recently registered detection callback.
-function detect(code: string) {
+// Feeds a decoded frame to the most recently registered detection callback. errors are Quagga's
+// per-digit scores; a frame without them counts as a clean read.
+function detect(code: string, errors?: number[]) {
   const onDetected = quagga.onDetected.mock.lastCall![0]
-  act(() => onDetected({ codeResult: { code } } as QuaggaJSResultObject))
+  const decodedCodes = errors?.map((error) => ({ error, code: 0, start: 0, end: 0 }))
+  act(() => onDetected({ codeResult: { code, decodedCodes } } as QuaggaJSResultObject))
 }
 
 function cameraError(name: string) {
   return Object.assign(new Error(name), { name })
 }
+
+describe('medianDigitError', () => {
+  const read = (errors: (number | undefined)[]) =>
+    ({ codeResult: { code: '1', decodedCodes: errors.map((error) => ({ error, code: 0, start: 0, end: 0 })) } }) as QuaggaJSResultObject
+
+  it('takes the middle score, or the mean of the two middle ones', () => {
+    expect(medianDigitError(read([0.3, 0.1, 0.2]))).toBeCloseTo(0.2)
+    expect(medianDigitError(read([0.4, 0.1, 0.2, 0.3]))).toBeCloseTo(0.25)
+  })
+
+  it('counts a read with no scores as clean', () => {
+    expect(medianDigitError(read([]))).toBe(0)
+    expect(medianDigitError(read([undefined]))).toBe(0)
+    expect(medianDigitError({ codeResult: { code: '1' } } as QuaggaJSResultObject)).toBe(0)
+  })
+})
 
 describe('useBarcodeScanner', () => {
   let log: ReturnType<typeof vi.spyOn>
@@ -165,6 +185,28 @@ describe('useBarcodeScanner', () => {
 
       expect(result.current.status).toBe('scanning')
       expect(log).not.toHaveBeenCalled()
+    })
+
+    it('drops an unsure read without breaking a run of good ones', async () => {
+      const { result } = renderScanner()
+      await waitFor(() => expect(result.current.status).toBe('scanning'))
+      const unsure = MAX_MEDIAN_DIGIT_ERROR + 0.2
+
+      detect('012345678905', [0.02, 0.03, 0.04])
+      detect('099999999990', [unsure, unsure, 0.01])
+      expect(result.current.status).toBe('scanning')
+      detect('012345678905', [0.05, 0.02, 0.01])
+
+      expect(result.current).toMatchObject({ status: 'recognized', barcode: '012345678905' })
+    })
+
+    it('never recognizes a code that only ever reads unsure', async () => {
+      const { result } = renderScanner()
+      await waitFor(() => expect(result.current.status).toBe('scanning'))
+
+      for (let i = 0; i < 5; i++) detect('012345678905', [0.3, 0.4, 0.5])
+
+      expect(result.current.status).toBe('scanning')
     })
 
     it('ignores frames without a decoded code', async () => {

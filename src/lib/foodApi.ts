@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { ApiError, apiFetch } from './api'
-import { getApiToken } from './authClient'
+import { ApiError, apiFetch, authFetch } from './api'
 
 // AI Vision (Beta): one photo in, at most one food out. Mirrors server/src/food/foodSchema.ts.
 const identificationSchema = z.discriminatedUnion('identified', [
@@ -31,7 +30,6 @@ export class FoodIdentifyError extends Error {}
 
 // Sends a single photo to the backend, which asks Gemini. Never retries.
 export async function identifyFood(image: Blob, signal?: AbortSignal): Promise<FoodIdentification> {
-  const token = await getApiToken()
   const timeout = new AbortController()
   const timer = setTimeout(() => timeout.abort(), IDENTIFY_TIMEOUT_MS)
   const onAbort = () => timeout.abort()
@@ -39,12 +37,9 @@ export async function identifyFood(image: Blob, signal?: AbortSignal): Promise<F
 
   let response: Response
   try {
-    response = await fetch('/api/food/identify', {
+    response = await authFetch('/food/identify', {
       method: 'POST',
-      headers: {
-        'Content-Type': image.type,
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: { 'Content-Type': image.type },
       body: image,
       signal: timeout.signal,
     })
@@ -77,14 +72,13 @@ export async function identifyFood(image: Blob, signal?: AbortSignal): Promise<F
   return parsed.data
 }
 
-// The normalizer's FINAL record (testscripts/normalizer.ts), unchanged: `source` when one database
+// The normalizer's FINAL record (server/src/food/productLookup.ts), unchanged: `source` when one database
 // had the product, `sources` when several were merged. Mirrors its two types. `quantity` here is
 // the package size ("400.0 g"), which is not how many items the user is adding.
 const productFields = {
   barcode: z.string(),
   name: z.string().nullable(),
   brand: z.string().nullable(),
-  description: z.string().nullable(),
   quantity: z.string().nullable(),
   // A malformed saved row counts as no category, as on the server, rather than failing the scan.
   category: z.string().nullable().catch(null),

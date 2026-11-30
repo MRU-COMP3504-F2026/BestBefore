@@ -1,7 +1,7 @@
 import request from 'supertest'
 import { app } from '../app.js'
 import { findItem } from '../food/items.js'
-import { lookupProduct } from '../../../testscripts/normalizer.js'
+import { lookupProduct } from '../food/productLookup.js'
 
 // AI Vision's suggestions come from FoodKeeper alone. Nothing here may reach a product database,
 // the items table or Gemini, so all three are mocked and checked.
@@ -13,8 +13,8 @@ vi.mock('../food/items.js', () => ({
   rememberShelfLife: vi.fn(),
 }))
 
-vi.mock('../../../testscripts/normalizer.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../testscripts/normalizer.js')>()),
+vi.mock('../food/productLookup.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../food/productLookup.js')>()),
   lookupProduct: vi.fn(),
 }))
 

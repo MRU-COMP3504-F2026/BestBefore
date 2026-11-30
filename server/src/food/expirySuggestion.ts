@@ -5,7 +5,7 @@ import { formatDay, parseDay, predict, windowLength, type Storage } from '../../
 import { FoodKeeper, foldText, tokenize } from '../../../expiry-tests/foodkeeper.js'
 import { createGeminiClient, loadAiConfig, type AiClient, type AiConfig } from '../../../expiry-tests/gemini-expiry.js'
 import { FOODKEEPER_PATH } from '../../../expiry-tests/strategies.js'
-import { foodName } from '../../../testscripts/normalizer.js'
+import { foodName } from './productLookup.js'
 import { claimExpiryAiSlot } from './rateLimit.js'
 
 export type ExpiryInput = {

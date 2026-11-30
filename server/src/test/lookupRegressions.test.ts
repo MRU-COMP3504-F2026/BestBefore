@@ -5,7 +5,7 @@ import { eq, sql } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import type { PgliteDatabase } from 'drizzle-orm/pglite'
 import request from 'supertest'
-import { aggregate, normalize, type FinalRecord, type NormalizedProduct } from '../../../testscripts/normalizer.js'
+import { aggregate, normalize, type FinalRecord, type NormalizedProduct } from '../food/productLookup.js'
 import { app } from '../app.js'
 import { DEV_USER } from '../auth/devAuth.js'
 import { db as appDb } from '../db/index.js'
@@ -181,7 +181,6 @@ describe('a product Open Facts only names in French', () => {
       sources: ['Open Facts', 'UPCitemdb'],
       name: 'Purée de pommes',
       brand: 'Gerber',
-      description: null,
       quantity: null,
       category: 'Aliments pour bébés, Compotes',
       categoryTags: PUREE_TAGS,
@@ -320,7 +319,6 @@ describe('the saved product after a lookup', () => {
     barcode: SCANNED,
     name: 'Greek Yogurt',
     brand: 'Liberté',
-    description: null,
     quantity: '750 g',
     category: 'Dairies, Yogurts',
     categoryTags: ['en:dairies', 'en:yogurts'],
@@ -427,7 +425,6 @@ describe('malformed product database answers', () => {
         barcode: SCANNED,
         name: 'Greek Yogurt',
         brand: null,
-        description: null,
         quantity: null,
         category: '42',
         categoryTags: null,

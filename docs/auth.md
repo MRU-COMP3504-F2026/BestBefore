@@ -30,7 +30,7 @@ extra request to Neon per `apiFetch` call to get a token; add caching in `getApi
 
 Neon Auth owns its tables in the `neon_auth` schema (users, sessions, accounts). Do not migrate them.
 `drizzle.config.ts` sets `schemaFilter: ["public"]` so drizzle-kit ignores `neon_auth`.
-App tables (households, inventory) live in `public` (`server/src/db/schema.ts`) and should reference users
+App tables (inventory items, the shared product catalog and sign-up attempts) live in `public` (`server/src/db/schema.ts`) and should reference users
 by `neon_auth.user.id` only.
 
 ## Environment variables
@@ -122,8 +122,57 @@ npm run db:migrate    # applies it to DATABASE_URL
    that branch), or add preview domains by hand. Neon's docs disagree on whether wildcards like
    `https://*.vercel.app` are supported; check the console.
 4. Configure the `user.before_create` webhook on production (see above).
-5. Before launch: turn off "Allow Localhost" on production and set up custom SMTP (needed for password reset /
-   verification emails later).
+5. Before launch: turn off "Allow Localhost" on production. Set up custom SMTP (see Password reset below); the shared
+   default sender is rate-limited and cannot be relied on for reset links.
+
+## Changing the password (signed in)
+
+The profile page's Change Password form calls `changePassword` in `src/lib/authClient.ts`, which posts the current and
+new password to Neon's `change-password` endpoint with `revokeOtherSessions: true`, so every other session for the
+user ends. The form checks the new password first (8 to 128 characters, matching confirmation, not the current one).
+Neon answers a wrong current password with a credentials error, which the form shows as "Your current password is
+incorrect". It needs no Neon Console setting beyond email sign-in, and no email is sent.
+
+## Auth errors
+
+`@neondatabase/auth` 0.6 throws an `AuthApiError` (with `status`, `code` and `message`) for any non-2xx answer from
+Neon instead of returning `{ error }`. Every helper in `src/lib/authClient.ts` goes through `call()`, which turns both
+shapes into an `AuthResult`, so a page only checks `result.ok`. The SDK also renames Better Auth's codes before
+throwing (`INVALID_EMAIL_OR_PASSWORD` becomes `invalid_credentials`, for example), so `ERROR_MESSAGES` lists both.
+Call the SDK through `call()` in any new helper; a direct `await authClient...` lets a wrong password escape as an
+unhandled rejection and the form shows nothing.
+
+## Password reset (forgot password)
+
+Neon Auth sends the reset email, so the app has no mail code and no email provider credentials. Neon's
+`request-password-reset` and `reset-password` endpoints are called from the browser through the Better Auth client
+(`requestPasswordReset` / `resetPassword` in `src/lib/authClient.ts`). Neon's `resetPasswordForEmail` SDK wrapper is
+not fully supported, so don't use it.
+
+Flow:
+
+1. `/forgot-password` (`src/pages/ForgotPassword.tsx`) sends the email plus `redirectTo = <app origin>/reset-password`.
+   The confirmation text is the same whether or not the account exists (Neon/Better Auth behaviour).
+2. Neon emails a link to `<NEON_AUTH_URL>/reset-password/<token>?callbackURL=<redirectTo>`. Links expire after 1 hour.
+3. Neon redirects to `/reset-password?token=<token>`, or `?error=INVALID_TOKEN` if the link is bad or expired.
+4. `/reset-password` (`src/pages/ResetPassword.tsx`) posts the token and the new password (8+ characters).
+
+Setup (Neon Console, per branch):
+
+- **Settings → Better Auth → Sign-in with Email** must be on (password reset is part of it).
+- **Trusted domains**: the app origin must be allowed, or Neon refuses the `redirectTo`. Localhost is pre-approved.
+  Production needs its exact origin, and Vercel previews need a wildcard (see Neon's "Configure trusted domains").
+- **Custom SMTP** (Settings → Better Auth → Email provider → Custom SMTP provider): host, port, username, password,
+  sender email and sender name, from a provider you control. Neon's own templates are used. A free SMTP option
+  for a school project is Brevo or Gmail with an app password; check the provider's current free-tier limits and
+  sender verification rules before relying on them. Neon's CLI can also set it:
+  `neon neon-auth config email-provider update --type standard --host <host> --port <port> --username <user> --password <pw> --sender-email <addr> --sender-name "BestBefore"`.
+- Optional: **Revoke sessions on password reset** signs the user out of other sessions after a reset.
+
+No `.env` variable is used for password reset; SMTP credentials live in Neon, not in this repo.
+
+To test the flow end to end, request a reset for a test account, open the emailed link, and set a new password.
+Check the message in the inbox of the SMTP sender account, and check that the link leads to `/reset-password`.
 
 ## Test account
 

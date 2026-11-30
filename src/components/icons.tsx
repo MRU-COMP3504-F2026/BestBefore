@@ -3,7 +3,7 @@
  * Source: https://github.com/lucide-icons/lucide/tree/main/icons
  * Icons used: house, scan-barcode, list, chevron-right, leaf, milk, egg, shopping-basket, user,
  *   x, barcode, check, circle-alert, chevron-left, plus, flashlight, flashlight-off, eye, eye-off,
- *   sparkles
+ *   sparkles, trash-2, chevron-down
  * License: ISC (https://github.com/lucide-icons/lucide/blob/main/LICENSE)
  * Copyright (c) Lucide Contributors 2022; portions Copyright (c) Cole Bemis 2013-2022 (Feather, MIT).
  */
@@ -198,6 +198,26 @@ export function PlusIcon(props: IconProps) {
     <Icon {...props}>
       <path d="M5 12h14" />
       <path d="M12 5v14" />
+    </Icon>
+  )
+}
+
+export function TrashIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 6h18" />
+      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </Icon>
+  )
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m6 9 6 6 6-6" />
     </Icon>
   )
 }

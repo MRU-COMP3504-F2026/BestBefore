@@ -7,11 +7,11 @@ import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import Logo from '../components/Logo'
 import TextField from '../components/TextField'
-import { signUp } from '../lib/authClient'
+import { signUp, useAuthSession } from '../lib/authClient'
 import { errorReveal } from '../lib/motion'
 import '../styles/Auth.css'
 
@@ -32,7 +32,7 @@ export default function Register() {
   useEffect(() => {
     document.title = 'BestBefore | Create Account'
   }, [])
-  const navigate = useNavigate()
+  const { data: session } = useAuthSession()
   const [formError, setFormError] = useState<string | null>(null)
   const {
     register,
@@ -43,12 +43,11 @@ export default function Register() {
   const onSubmit = async (values: RegisterValues) => {
     setFormError(null)
     const result = await signUp(values.email, values.password)
-    if (result.ok) {
-      navigate('/', { replace: true })
-    } else {
-      setFormError(result.error)
-    }
+    if (!result.ok) setFormError(result.error)
   }
+
+  // Same as Login: wait for the session store, or RequireAuth bounces the new user to /login.
+  if (session) return <Navigate to="/" replace />
 
   return (
     <main className="auth">

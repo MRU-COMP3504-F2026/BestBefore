@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import type { PgliteDatabase } from 'drizzle-orm/pglite'
 import request from 'supertest'
-import type { FinalRecord } from '../../../testscripts/normalizer.js'
+import type { FinalRecord } from '../food/productLookup.js'
 import { app } from '../app.js'
 import { DEV_USER } from '../auth/devAuth.js'
 import { db as appDb } from '../db/index.js'
@@ -30,7 +30,6 @@ const PRODUCT: FinalRecord = {
   barcode: SCANNED,
   name: 'Whole Milk',
   brand: 'Dairyland',
-  description: null,
   quantity: '1 L',
   category: 'Milks',
   imageUrl: IMAGE,

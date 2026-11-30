@@ -145,7 +145,6 @@ describe('manual add item', () => {
         barcode: '012345678905',
         name: 'Whole Milk',
         brand: null,
-        description: null,
         quantity: null,
         category: 'Dairies, Milks',
         imageUrl: null,

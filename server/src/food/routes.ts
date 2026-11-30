@@ -1,6 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
-import { lookupHadFailure, lookupProduct, withFoodName } from '../../../testscripts/normalizer.js'
+import { lookupHadFailure, lookupProduct, withFoodName } from './productLookup.js'
 import { requireAuth } from '../auth/requireAuth.js'
 import { appCategory, suggestExpiry, suggestionFromShelfLife } from './expirySuggestion.js'
 import { GeminiError, identifyFoodImage, type GeminiErrorCode } from './gemini.js'

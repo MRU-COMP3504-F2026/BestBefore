@@ -20,7 +20,6 @@ export type PhotoProduct = {
   barcode: string | null
   name: string
   brand: string | null
-  description: null
   quantity: null
   category: string | null
   categoryTags: null
@@ -55,7 +54,6 @@ export function photoProduct(barcode: string | null, item: ConfirmedFood): Photo
     barcode,
     name: item.name,
     brand: item.brand,
-    description: null,
     quantity: null,
     category: item.category && APP_CATEGORIES.has(item.category) ? item.category : null,
     categoryTags: null,
